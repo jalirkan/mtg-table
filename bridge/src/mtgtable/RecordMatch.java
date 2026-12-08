@@ -76,8 +76,6 @@ import forge.gui.control.GameEventForwarder;
 import forge.item.PaperCard;
 import forge.localinstance.skin.FSkinProp;
 import forge.model.FModel;
-import forge.player.PlayerZoneUpdate;
-import forge.player.PlayerZoneUpdates;
 import forge.trackable.TrackableCollection;
 import forge.util.BuildInfo;
 import forge.util.FSerializableFunction;
@@ -736,11 +734,6 @@ public final class RecordMatch {
             System.err.println("  error: " + title + ": " + message);
         }
 
-        @Override public forge.game.GameState getGamestate() {
-            unimpl("getGamestate");
-            return null;
-        }
-
         @Override public boolean isUiSetToSkipPhase(final PlayerView player, final PhaseType phase) {
             // Never skip: a recording wants every phase.
             return false;
@@ -859,25 +852,12 @@ public final class RecordMatch {
             return null;                       // "no sideboarding"
         }
 
-        @Override public PlayerZoneUpdates openZones(final PlayerView controller,
-                final Collection<ZoneType> zones, final Map<PlayerView, Object> players,
-                final boolean backupLastZones) {
+        // Forge 2.0.16 (D553): tempShowZones, hideZones, restoreOldZones and
+        // getGamestate are gone from the seam, and openZones is a default void
+        // with no backupLastZones flag (javap of both jars).
+        @Override public void openZones(final PlayerView controller,
+                final Collection<ZoneType> zones, final Map<PlayerView, Object> players) {
             unimpl("openZones");
-            return new PlayerZoneUpdates();
-        }
-
-        @Override public void restoreOldZones(final PlayerView playerView, final PlayerZoneUpdates zonesToRestore) {
-            unimpl("restoreOldZones");
-        }
-
-        @Override public Iterable<PlayerZoneUpdate> tempShowZones(final PlayerView controller,
-                final Iterable<PlayerZoneUpdate> zonesToUpdate) {
-            unimpl("tempShowZones");
-            return zonesToUpdate == null ? new PlayerZoneUpdates() : zonesToUpdate;
-        }
-
-        @Override public void hideZones(final PlayerView controller, final Iterable<PlayerZoneUpdate> zones) {
-            unimpl("hideZones");
         }
     }
 

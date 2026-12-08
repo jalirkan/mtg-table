@@ -196,6 +196,7 @@ import forge.game.zone.ZoneType;
 import forge.gamemodes.match.AbstractGuiGame;
 import forge.gamemodes.match.HostedMatch;
 import forge.gamemodes.match.NextGameDecision;
+import forge.gamemodes.match.Selection;
 import forge.gamemodes.match.input.Input;
 import forge.gamemodes.match.input.InputPassPriority;
 import forge.gamemodes.match.input.InputPayMana;
@@ -214,6 +215,7 @@ import forge.player.PlayerControllerHuman;
 import forge.player.PlayerZoneUpdate;
 import forge.player.PlayerZoneUpdates;
 import forge.trackable.TrackableCollection;
+import forge.trackable.TrackableObject;
 import forge.util.FSerializableFunction;
 import forge.util.ITriggerEvent;
 import forge.util.ThreadUtil;
@@ -466,6 +468,12 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
     private volatile Map<Integer, PlayerView> playerIndex = Map.of();
     /** {@link Snap#labelIndex} of {@link #cardIndex}: each card's gated label, for the EDT's notices. */
     private volatile Map<Integer, String> labelIndex = Map.of();
+    /**
+     * {@link Snap#zoneIndex}: where the last snapshot placed each card it saw
+     * outside the battlefield and the stack, as a player id and a zone name --
+     * what {@link #setSelection}'s zone hint reads instead of a view (D553).
+     */
+    private volatile Map<Integer, Snap.ZoneOf> zoneIndex = Map.of();
     /**
      * The ids the last frame concealed, cached on the game thread for the same
      * reason {@link #cardIndex} is: {@link #notice} is reached from the EDT, from
@@ -1373,6 +1381,7 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         }
         cardIndex = Map.of();
         labelIndex = Map.of();
+        zoneIndex = Map.of();
         playerIndex = Map.of();
         concealedNow = Set.of();
         abilityIndex.clear();
@@ -1481,6 +1490,7 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
             final Map<Integer, CardView> cix = Snap.cardIndex(gameView);
             cardIndex = cix;
             labelIndex = Snap.labelIndex(cix, viewer);
+            zoneIndex = Snap.zoneIndex(gameView);
             final Map<Integer, PlayerView> pix = new HashMap<>();
             for (final PlayerView pv : Snap.playerList(gameView)) {
                 pix.put(Integer.valueOf(pv.getId()), pv);
@@ -1801,6 +1811,8 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         private final Set<Integer> highlighted = new LinkedHashSet<>();
         private final Set<Integer> weak = new LinkedHashSet<>();
         private final Map<Integer, Set<String>> openZones = new LinkedHashMap<>();
+        /** The part of {@link #openZones} the current selection opened (D553), so an empty one closes it. */
+        private final Map<Integer, Set<String>> selectionZones = new LinkedHashMap<>();
         /**
          * Amendments M65 / M66 (D422, D423): what {@link InputPeek} read off the
          * seat's current input at the last engine push -- the players a click
@@ -1826,6 +1838,7 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
             highlighted.clear();
             weak.clear();
             openZones.clear();
+            selectionZones.clear();
             peek = InputPeek.Facts.NONE;
         }
     }
@@ -2034,66 +2047,109 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         });
     }
 
+    /**
+     * <b>Forge 2.0.16 (D553).</b>  One call now carries what five did on
+     * 2.0.14: {@code setSelectables} / {@code clearSelectables} (the cards a
+     * prompt accepts, with min and max), {@code setHighlighted} (what is already
+     * chosen), and {@code setWeaklySelectable} / {@code clearWeaklySelectable}
+     * (the cards worth acting on).  {@code Selection} is a whole replacement, not
+     * a delta ({@code AbstractGuiGame.setSelection}), so each field of the wire's
+     * {@code input} is replaced rather than accumulated:
+     * <ul>
+     *   <li>{@code cards()}, {@code min()}, {@code max()} &rarr;
+     *       {@code selectable.cardIds / min / max};</li>
+     *   <li>{@code chosen()} &rarr; {@code highlighted}, its cards and players
+     *       ({@code GameEntityView}s) only -- a chosen stack entry has no id
+     *       space on the wire, exactly as on 2.0.14, where it was never
+     *       highlighted;</li>
+     *   <li>{@code actionable()} &rarr; {@code weak}, a set (a card listed twice,
+     *       "Auto would tap it", is one entry, as 2.0.14's weighted list was);</li>
+     *   <li>{@code targets()} (the players and stack entries the prompt accepts)
+     *       is not written: {@code selectable.playerIds} stays
+     *       {@link InputPeek}'s (M66), unchanged.</li>
+     * </ul>
+     * It also restores the zone hint 2.0.16 took off the seam: the desktop
+     * client now opens the zones holding a selection's cards from this call
+     * ({@code CMatchUI.setSelection}, via {@code getZonesHolding}), where 2.0.14
+     * did it through {@code tempShowZones} / {@code openZones(.., true)} and
+     * closed it through {@code hideZones} / {@code restoreOldZones}.  The cards'
+     * zones come from {@link #zoneIndex}, built on the game thread with the last
+     * snapshot, so this push still reads nothing but {@code getId()}.
+     *
+     * <p><b>Every input's {@code stop()} calls this</b> before it counts its latch
+     * down ({@code InputSyncronizedBase.stop}, javap of the 2.0.16 jar), and it
+     * always goes through {@link #engineInput}, so the generation moves on every
+     * stop -- the ordering D22's and D39's hop arguments and D136's condition 4
+     * stand on (on 2.0.14 it was {@code onStop} &rarr; {@code clearWeaklySelectable}).
+     * Never short-circuit it on an unchanged selection.
+     */
     @Override
-    public void setSelectables(final Iterable<CardView> cards, final int min, final int max) {
-        fired("setSelectables");
-        super.setSelectables(cards, min, max);     // it maintains its own accumulated set
-        final List<Integer> ids = ids(cards);
-        engineInput(s -> {
-            // AbstractGuiGame ACCUMULATES selectables and only clearSelectables()
-            // resets them (AbstractGuiGame.java:347-359), so one call is not one
-            // selection.  Mirror that here rather than replacing the set.
-            s.selectable.addAll(ids);
-            s.selMin = min;
-            s.selMax = max;
-        });
-    }
-
-    @Override
-    public void clearSelectables() {
-        fired("clearSelectables");
-        super.clearSelectables();
-        engineInput(s -> {
-            s.selectable.clear();
-            s.selMin = 0;
-            s.selMax = 0;
-        });
-    }
-
-    @Override
-    public void setHighlighted(final Iterable<GameEntityView> entities, final boolean value) {
-        fired("setHighlighted");
-        super.setHighlighted(entities, value);
-        final List<Integer> ids = new ArrayList<>();
-        if (entities != null) {
-            for (final GameEntityView e : entities) {
-                if (e != null) {
-                    ids.add(Integer.valueOf(e.getId()));
-                }
+    public void setSelection(final Selection selection) {
+        fired("setSelection");
+        final Selection sel = selection == null ? Selection.NONE : selection;
+        super.setSelection(sel);
+        final List<Integer> cards = new ArrayList<>(new LinkedHashSet<>(ids(sel.cards())));
+        final List<Integer> chosen = new ArrayList<>();
+        for (final TrackableObject t : sel.chosen()) {
+            if (t instanceof GameEntityView) {
+                chosen.add(Integer.valueOf(t.getId()));
             }
         }
+        final List<Integer> actionable = ids(sel.actionable());
+        final int min = sel.min();
+        final int max = sel.max();
+        final Map<Integer, Snap.ZoneOf> zones = zoneIndex;
         engineInput(s -> {
-            if (value) {
-                s.highlighted.addAll(ids);
-            } else {
-                s.highlighted.removeAll(ids);
+            final boolean cardsChanged = !new ArrayList<>(s.selectable).equals(cards);
+            s.selectable.clear();
+            s.selectable.addAll(cards);
+            s.selMin = min;
+            s.selMax = max;
+            s.highlighted.clear();
+            s.highlighted.addAll(chosen);
+            s.weak.clear();
+            s.weak.addAll(actionable);
+            if (cardsChanged) {
+                selectionZoneHints(s, cards, max, zones);
             }
         });
     }
 
-    @Override
-    public void setWeaklySelectable(final Iterable<CardView> cards) {
-        fired("setWeaklySelectable");
-        super.setWeaklySelectable(cards);
-        final List<Integer> ids = ids(cards);
-        engineInput(s -> s.weak.addAll(ids));
-    }
-
-    @Override
-    public void clearWeaklySelectable() {
-        fired("clearWeaklySelectable");
-        super.clearWeaklySelectable();
-        engineInput(s -> s.weak.clear());
+    /**
+     * The zone half of {@link #setSelection}, CMatchUI's rule: when the
+     * selection's cards change, an empty selection closes the zones the last
+     * one opened, and a selection that can pick ({@code max > 0}) opens the
+     * zones holding its cards -- every zone but the battlefield and the stack,
+     * which are the table.  A card the last snapshot did not place opens
+     * nothing.  Ids, player ids and zone names only.
+     */
+    private static void selectionZoneHints(final InputState s, final List<Integer> cards, final int max,
+                                           final Map<Integer, Snap.ZoneOf> zones) {
+        if (cards.isEmpty()) {
+            for (final Map.Entry<Integer, Set<String>> e : s.selectionZones.entrySet()) {
+                final Set<String> have = s.openZones.get(e.getKey());
+                if (have != null) {
+                    have.removeAll(e.getValue());
+                    if (have.isEmpty()) {
+                        s.openZones.remove(e.getKey());
+                    }
+                }
+            }
+            s.selectionZones.clear();
+            return;
+        }
+        if (max <= 0) {
+            return;
+        }
+        for (final Integer id : cards) {
+            final Snap.ZoneOf z = zones.get(id);
+            if (z == null) {
+                continue;
+            }
+            final Integer pid = Integer.valueOf(z.playerId());
+            s.openZones.computeIfAbsent(pid, k -> new LinkedHashSet<>()).add(z.zone());
+            s.selectionZones.computeIfAbsent(pid, k -> new LinkedHashSet<>()).add(z.zone());
+        }
     }
 
     @Override
@@ -2189,7 +2245,11 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
     @Override
     public void updateShards(final Iterable<PlayerView> shards) {
         fired("updateShards");
-        unimpl("updateShards");                // mobile adventure only; fires with an empty set
+        // Mana shards are the mobile adventure's currency; the wire carries none.
+        // Not UNIMPL since Forge 2.0.16 (D553): FControlGameEventHandler now
+        // calls this for every player after an undo restores a snapshot
+        // (GameEventSnapshotRestored), so it fires in an ordinary game, and the
+        // `state` the restore flushes already carries everything a player sees.
     }
 
     @Override
@@ -2346,43 +2406,37 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
     }
 
     // ==================================================================
-    // 5. openZones / tempShowZones -- hints, not questions (protocol 4.3)
+    // 5. openZones -- a hint, not a question (protocol 4.3)
     // ==================================================================
 
     /**
-     * Called on the <b>EDT</b> ({@code InputSelectEntitiesFromList.java:65-68},
-     * {@code PlayerControllerHuman.java:956-959}).  A value-returning method that
-     * blocks there stalls every prompt in the game with no error, so this pushes
-     * the hint and echoes its argument -- which is only the token
-     * {@code hideZones} will be handed back.  {@code PlayerZoneUpdate} is
-     * {@code (PlayerView, Set<ZoneType>)} and has no card accessor at all, so
-     * nothing is revealed either way.
+     * <b>Forge 2.0.16 (D553).</b>  The 2.0.14 seam had four zone-panel members
+     * -- {@code tempShowZones}, {@code openZones}, {@code hideZones},
+     * {@code restoreOldZones} -- and this section turned them into the
+     * {@code input.openZones} hint.  2.0.16 deleted three of them and reduced
+     * {@code openZones} to a {@code default void} with no
+     * {@code backupLastZones} flag and no return value (javap of both jars).
+     *
+     * <p>What still calls this: {@code FControlGameEventHandler} (which
+     * {@code HostedMatch} subscribes for this seat), with {@code {Exile}}, after
+     * an exile it flags; on 2.0.14 it discarded the return value, so nothing
+     * ever closed that hint before the next game either.  This keeps exactly
+     * that: the same list {@code CMatchUI} builds, minus Battlefield / Hand /
+     * Stack, pushed as a hint.  The other two paths 2.0.14 took through this
+     * section -- {@code TargetSelection}'s {@code openZones(.., true)} and
+     * {@code InputSelectEntitiesFromList}'s {@code tempShowZones} -- now arrive
+     * through {@link #setSelection}, which opens and closes the zones holding a
+     * selection's cards the way {@code CMatchUI.setSelection} does.  The wire
+     * shape is unchanged.
      */
     @Override
-    public Iterable<PlayerZoneUpdate> tempShowZones(final PlayerView controller,
-                                                    final Iterable<PlayerZoneUpdate> zonesToUpdate) {
-        fired("tempShowZones");
-        addZoneHints(zonesToUpdate);
-        return zonesToUpdate == null ? new PlayerZoneUpdates() : zonesToUpdate;
-    }
-
-    /**
-     * Also the EDT ({@code FControlGameEventHandler.java:127}) and sometimes the
-     * game thread ({@code TargetSelection.java:184}).  Builds the same list
-     * {@code CMatchUI.java:1362-1381} builds -- <b>skipping Battlefield, Hand and
-     * Stack</b> -- so that {@code restoreOldZones} closes exactly what we opened.
-     * Never {@code null}: Forge hands the result straight back to
-     * {@code restoreOldZones}.
-     */
-    @Override
-    public PlayerZoneUpdates openZones(final PlayerView controller, final Collection<ZoneType> zones,
-                                       final Map<PlayerView, Object> playersWithValidTargets,
-                                       final boolean backupLastZones) {
+    public void openZones(final PlayerView controller, final Collection<ZoneType> zones,
+                          final Map<PlayerView, Object> playersWithValidTargets) {
         fired("openZones");
-        final PlayerZoneUpdates out = new PlayerZoneUpdates();
         if (zones == null || playersWithValidTargets == null) {
-            return out;
+            return;
         }
+        final PlayerZoneUpdates out = new PlayerZoneUpdates();
         for (final PlayerView p : playersWithValidTargets.keySet()) {
             for (final ZoneType zt : zones) {
                 if (zt == ZoneType.Battlefield || zt == ZoneType.Hand || zt == ZoneType.Stack) {
@@ -2392,19 +2446,6 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
             }
         }
         addZoneHints(out);
-        return out;
-    }
-
-    @Override
-    public void restoreOldZones(final PlayerView playerView, final PlayerZoneUpdates zonesToRestore) {
-        fired("restoreOldZones");
-        removeZoneHints(zonesToRestore);       // tolerate a null argument
-    }
-
-    @Override
-    public void hideZones(final PlayerView controller, final Iterable<PlayerZoneUpdate> zones) {
-        fired("hideZones");
-        removeZoneHints(zones);
     }
 
     private void addZoneHints(final Iterable<PlayerZoneUpdate> updates) {
@@ -2418,26 +2459,6 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         engineInput(s -> {
             for (final Map.Entry<Integer, Set<String>> e : add.entrySet()) {
                 s.openZones.computeIfAbsent(e.getKey(), k -> new LinkedHashSet<>()).addAll(e.getValue());
-            }
-        });
-    }
-
-    private void removeZoneHints(final Iterable<PlayerZoneUpdate> updates) {
-        if (updates == null) {
-            // hideZones(player, null) is a real call: "close everything".
-            engineInput(s -> s.openZones.clear());
-            return;
-        }
-        final Map<Integer, Set<String>> drop = zoneHints(updates);
-        engineInput(s -> {
-            for (final Map.Entry<Integer, Set<String>> e : drop.entrySet()) {
-                final Set<String> have = s.openZones.get(e.getKey());
-                if (have != null) {
-                    have.removeAll(e.getValue());
-                    if (have.isEmpty()) {
-                        s.openZones.remove(e.getKey());
-                    }
-                }
             }
         });
     }
@@ -2764,13 +2785,6 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
             return "no";
         }
         return c.shouldAutoYield(raw) ? "yes" : null;
-    }
-
-    @Override
-    public forge.game.GameState getGamestate() {
-        fired("getGamestate");
-        unimpl("getGamestate");                // dev-mode "restore game state" only
-        return null;
     }
 
     // ==================================================================
@@ -4057,7 +4071,7 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
             c.selectButtonCancel();
             break;
         case "passPriority":
-            pressOk(c, c::passPriority);       // genuinely distinct from buttonOk; D136 condition 6
+            pressOk(c, () -> passPriority(c)); // genuinely distinct from buttonOk; D136 condition 6
             break;
         case "useMana": {
             final Object col = body.get("color");
@@ -5031,6 +5045,27 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         press.run();
         if (before instanceof InputPassPriority && currentInput(c) == before && inputGen.get() == gen) {
             passPress = new ActGuard.PassMark(before, gen, asks);
+        }
+    }
+
+    /**
+     * <b>Forge 2.0.16 (D553).</b>  {@code IGameController.passPriority()} is
+     * gone (and {@code PlayerControllerHuman}'s with it); {@code InputPassPriority}
+     * gained a public {@code passPriority()} in its place (javap of both jars).
+     * 2.0.14's body was "if the input is an {@code InputPassPriority}, press its
+     * OK", and nothing otherwise; 2.0.16's {@code onOk} first accepts a yield
+     * <i>suggestion</i> when one is on screen, so the act calls the input's own
+     * {@code passPriority()} -- the pass without the suggestion -- and stays a
+     * silent no-op on any other input, exactly as before.  On the EDT, like
+     * every act; it reads the same input 2.0.14 read ({@code getInputProxy}).
+     */
+    private static void passPriority(final IGameController c) {
+        if (!(c instanceof PlayerControllerHuman h)) {
+            return;
+        }
+        final Input in = h.getInputProxy().getInput();
+        if (in instanceof InputPassPriority ipp) {
+            ipp.passPriority();
         }
     }
 

@@ -500,7 +500,10 @@ public final class MtgTable {
                 + (gui.askKindsSeen().isEmpty() ? "none" : gui.askKindsSeen().toString()));
         System.out.println("UNIMPL members = "
                 + (gui.unimplemented().isEmpty() ? "none" : gui.unimplemented().toString()));
-        System.out.println("members fired  = " + gui.membersFired().size() + " of 37 "
+        // 27: Forge 2.0.16's abstract set -- 26 IGuiGame members AbstractGuiGame
+        // leaves open, plus its own updateCurrentPlayer (37 on 2.0.14; D553).
+        // The names that follow also count overrides of defaults that fired.
+        System.out.println("members fired  = " + gui.membersFired().size() + " of 27 "
                 + gui.membersFired());
         System.out.println("REVEAL count   = " + Snap.reveals() + " (full card in a hidden zone we do not own)");
         System.out.println("deferred events= " + gui.deferredEvents()
