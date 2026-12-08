@@ -1013,7 +1013,7 @@ export class Runner {
   stepScript(r: JobRun, job: JobFile, step: Step): string {
     if (step.phase !== 'prepare') {
       const found = this.homeReference(this.substitute(step.block ?? '', r, step));
-      if (found) throw new Error(`step ${step.name} still names Justin's checkout (${found}) after rewriting it to the lab's clones; the runner never runs a job there`);
+      if (found) throw new Error(`step ${step.name} still names the home checkout (${found}) after rewriting it to the lab's clones; the runner never runs a job there`);
     }
     const body = step.phase === 'prepare' ? this.prepareScript(r, job) : `set -eo pipefail\ncd ${q(this.cwdOf(r, job))}\n${this.substitute(step.block ?? '', r, step)}`;
     return `#!/usr/bin/env bash\n# lab runner: ${r.id} ${step.name} (generated from ${job.file}; do not edit)\n${body}\n`;

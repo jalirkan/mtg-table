@@ -754,7 +754,7 @@ test('progress: rate per hour over the last 30 minutes, and the ETA', () => {
 // ------------------------------------------------------------------ status.json and the public copy
 
 /** What must never reach the public copy: card, deck and cube names, e-mail addresses, host names, paths, presence. */
-const LEAKS = ['Lightning Bolt', 'Black Lotus', 'Island', 'Omega', 'Doom Legion', 'justin@example.com', 'example.com', 'desk.local', 'justins-pc', '/home', 'justin-a', '/tmp', 'proc', 'lab-J003', 'abc1234', 'Justin', 'playing', 'play-ended', 'at the table'];
+const LEAKS = ['Lightning Bolt', 'Black Lotus', 'Island', 'Omega', 'Doom Legion', 'justin@example.com', 'example.com', 'desk.local', 'justins-pc', '/home', 'pat-q', '/tmp', 'proc', 'lab-J003', 'abc1234', 'Justin', 'playing', 'play-ended', 'at the table'];
 
 const DOC: StatusDoc = {
   schema: 1, updated: '2026-10-03T10:55:00-04:00', paused: false,
@@ -765,7 +765,7 @@ const DOC: StatusDoc = {
       { at: '2026-10-03T10:40:00-04:00', kind: 'drop', workers: 6, pressure: 12.3, why: 'some avg10 12% /proc' } as never,
       { at: '2026-10-03T10:41:00-04:00', kind: 'playing', workers: 6, pressure: 0, why: 'Justin is at the table' } as never,
       { at: '2026-10-03T10:50:00-04:00', kind: 'play-ended', workers: 6, pressure: 0, why: 'Justin left the table' } as never,
-    ], detail: 'lab-J003-run1 /home/justin-a' }],
+    ], detail: 'lab-J003-run1 /home/pat-q' }],
   queue: [{ id: 'J004', title: 'Omega evolve', cpu: 'heavy', est: '~3 h' }, { id: 'J008', title: 'Search vs Doom Legion', publicTitle: 'Search bench (40 deals)', publicEst: '~3 h', cpu: 'heavy', est: '~3 h' },
     { id: 'J009', title: 'x', publicTitle: 'Evolve at desk.local', publicEst: 'see /tmp', cpu: 'light', est: '' }],
   waiting: [{ id: 'J006', title: 'Coach', reason: 'pilot done; needs a check', est: '', detail: 'card Black Lotus in /tmp/x' }, { id: 'J007', title: 'x', reason: 'deck: 4 Island', est: '' },
@@ -819,7 +819,7 @@ const LADDER = {
   schema: 'mtg-table/ai-ladder', version: 1, generatedAt: '2026-10-03T12:00:00.000Z', anchor: { name: 'forge-default', rating: 1500 }, scale: 'elo', ci: 'bootstrap:200',
   totals: { games: 400, decisive: 390, draws: 10, hosts: ['justins-pc.local'], first: '2026-10-01T00:00:00Z', last: '2026-10-03T11:00:00Z' },
   players: [
-    { name: 'search-ms3000', kind: 'search', params: { deck: '/home/justin-a/code/mtg-table/decks/x.dck', ms: 3000 }, hash: 'ab12cd34', anchor: false, registered: true, available: true, unavailable: null,
+    { name: 'search-ms3000', kind: 'search', params: { deck: '/home/pat-q/code/mtg-table/decks/x.dck', ms: 3000 }, hash: 'ab12cd34', anchor: false, registered: true, available: true, unavailable: null,
       rating: 1562.3, lo: 1520.1, hi: 1601.9, rated: true, games: 200, wins: 118, losses: 82, draws: 4, vsAnchor: { wins: 60, losses: 40, rate: 0.6, lo: 0.502, hi: 0.691 } },
     { name: '/etc/passwd', kind: 'x', rating: 1 },
     { name: 'old@1a2b3c4d', kind: 'Search Config!', params: {}, unavailable: 'kind removed: see /home/x', rating: 1490, lo: 1400, hi: 1580, rated: true, games: 20, wins: 9, losses: 11, draws: 0, vsAnchor: null },
@@ -829,7 +829,7 @@ const LADDER = {
   history: [{ at: 'x', run: 'justins-pc:run1', games: 1, ratings: {} }],
   sprt: [{ v: 1, at: '2026-10-03T10:00:00Z', id: 'justins-pc-17', host: 'justins-pc', a: 'search-ms3000', b: 'forge-default', ah: 'h', bh: 'h', elo0: 0, elo1: 30, alpha: 0.05, beta: 0.05, result: 'H1', llr: 3.1, lower: -2.9, upper: 2.9, games: 160, pairs: 40, score: 0.58, purpose: 'sprt' }],
   tune: [{ at: '2026-10-02T10:00:00Z', id: 't1', host: 'justins-pc', base: 'search-ms3000', vary: { ms: [1000, 3000] }, pool: ['forge-default'], eta: 0.5, games: 300, winner: { label: 'ms=1000 /tmp/x', params: { ms: 1000 }, hash: 'h', registeredAs: 'search-ms1000' }, rounds: [{ round: 1, blocks: 4, standings: [{ label: 'ms=1000', wins: 30, losses: 20, score: 0.6 }, { label: '/etc/x', wins: 1, losses: 1, score: 0.5 }, { label: 'mail justin@example', wins: 1, losses: 1, score: 0.5 }, { label: 'host desk.local', wins: 1, losses: 1, score: 0.5 }] }] }],
-  league: { best: 'search-ms3000', pool: ['forge-default', '../x'], promoted: [{ name: 'search-ms3000', at: '2026-10-02T12:00:00Z', reason: 'SPRT H1 vs best; see /home/justin-a/x on desk.local' }] },
+  league: { best: 'search-ms3000', pool: ['forge-default', '../x'], promoted: [{ name: 'search-ms3000', at: '2026-10-02T12:00:00Z', reason: 'SPRT H1 vs best; see /home/pat-q/x on desk.local' }] },
   set: 'var/cubelab/runs/omega-lightning-bolt.txt',
   experiments: [{ at: 'x', id: 'e1', cmd: 'tools/ai-ladder.sh run --hosts justins-pc', purpose: 'dev', status: 'finished', sha: 'abc', dirty: false, set: 'x', hypothesis: 'free text', games: 3 }],
 };
@@ -877,7 +877,7 @@ test('public warehouse.json (D363): schema 1 exactly, numbers in range, cube-doc
   assert.deepEqual(sanitiseWarehouse(WAREHOUSE_SAMPLE), WAREHOUSE_SAMPLE);
   assert.ok(WAREHOUSE_SAMPLE.cards.length > 0 && WAREHOUSE_SAMPLE.pairs.length > 0 && WAREHOUSE_SAMPLE.nights.length > 0);
   const hostile = {
-    ...WAREHOUSE_SAMPLE, seeds: [7], decks: [{ main: [[1, 'Snapcaster Mage']] }], path: '/home/justin-a/code/mtg-table/var/cubelab/queue',
+    ...WAREHOUSE_SAMPLE, seeds: [7], decks: [{ main: [[1, 'Snapcaster Mage']] }], path: '/home/pat-q/code/mtg-table/var/cubelab/queue',
     tables: [{ name: 'drafts', rows: 3, bytes: 9, path: '/x' }, { name: '../etc', rows: 1, bytes: 1 }, { name: 'picks', rows: -1, bytes: 1 }],
     nights: [{ night: 3, drafts: 1, games: 1, recorded: 1, quarantined: 0, engineErrors: 0, seeds: [1, 2] }, { night: 'n/../4', drafts: 1, games: 1, recorded: 1, quarantined: 0, engineErrors: 0 }, { night: 'other', drafts: 1.5, games: 1, recorded: 1, quarantined: 0, engineErrors: 0 }],
     archive: { gzipBytes: 10, zstdBytes: 5, dir: '/var' }, disk: { freeGB: 12.5, usedPct: 140 },
@@ -1082,7 +1082,7 @@ test('runner: a new-format job runs pilot, checks, sized commands, final checks 
   const ladderFile = path.join(w.root, 'ladder.json');
   fs.writeFileSync(ladderFile, JSON.stringify(LADDER));
   const warehouseFile = path.join(w.root, 'warehouse.json');
-  fs.writeFileSync(warehouseFile, JSON.stringify({ ...WAREHOUSE_SAMPLE, seeds: [1, 2], cards: [...WAREHOUSE_SAMPLE.cards, { cube: 'synergy', card: '/home/justin-a/x', games: 200, winRate: 0.5, lo: 0.4, hi: 0.6 }] }));
+  fs.writeFileSync(warehouseFile, JSON.stringify({ ...WAREHOUSE_SAMPLE, seeds: [1, 2], cards: [...WAREHOUSE_SAMPLE.cards, { cube: 'synergy', card: '/home/pat-q/x', games: 200, winRate: 0.5, lo: 0.4, hi: 0.6 }] }));
   const r = new Runner({ ...w.cfg, ladderFile, warehouseFile }, w.sys);
   r.reconcile();
   r.tick();
@@ -1130,8 +1130,8 @@ test('runner: a new-format job runs pilot, checks, sized commands, final checks 
   r.tick();
   assert.equal(JSON.parse(show(w.fc, 'lab-status:ladder.json')).generatedAt, '2026-10-03T13:00:00.000Z');
   // Justin's checkout paths in a job are rewritten to the lab's.
-  r.cfg.homeRepos['mtg-table'] = '/home/justin-a/code/mtg-table';
-  assert.equal(r.substitute('cd /home/justin-a/code/mtg-table && ls ~/code/mtg-table/var /home/justin-a/code/mtg-table-main', run), `cd ${r.checkout('mtg-table', 'heavy')} && ls ${r.checkout('mtg-table', 'heavy')}/var /home/justin-a/code/mtg-table-main`);
+  r.cfg.homeRepos['mtg-table'] = '/home/pat-q/code/mtg-table';
+  assert.equal(r.substitute('cd /home/pat-q/code/mtg-table && ls ~/code/mtg-table/var /home/pat-q/code/mtg-table-main', run), `cd ${r.checkout('mtg-table', 'heavy')} && ls ${r.checkout('mtg-table', 'heavy')}/var /home/pat-q/code/mtg-table-main`);
 });
 
 const BOOT_GIT = "fatal: could not read Username for 'https://github.com': No such device or address";
@@ -2077,23 +2077,23 @@ test('review: a job file must be missing from two successful reads before its ru
   assert.equal(r.runs.get('J044')?.outcome?.state, 'skipped');
 });
 
-test('review: a script that still names Justin\'s checkout after rewriting is refused, never run', () => {
-  const job = NEW_JOB.replace('id: J010', 'id: J045').replace('mkdir -p var\n', 'mkdir -p var\ncd "/home/justin-a/code/"\'mtg-table\'\n');
+test('review: a script that still names the home checkout after rewriting is refused, never run', () => {
+  const job = NEW_JOB.replace('id: J010', 'id: J045').replace('mkdir -p var\n', 'mkdir -p var\ncd "/home/pat-q/code/"\'mtg-table\'\n');
   const w = world({ 'J045-x.md': job });
-  const r = new Runner({ ...w.cfg, homeRepos: { 'mtg-table': '/home/justin-a/code/mtg-table' } }, w.sys);
+  const r = new Runner({ ...w.cfg, homeRepos: { 'mtg-table': '/home/pat-q/code/mtg-table' } }, w.sys);
   r.reconcile();
   r.tick();
   const run = r.runs.get('J045')!;
   assert.equal(run.outcome?.state, 'failed');
-  assert.match(run.outcome?.reason ?? '', /still names Justin's checkout \(\/home\/justin-a\/code\)/);
+  assert.match(run.outcome?.reason ?? '', /still names the home checkout \(\/home\/pat-q\/code\)/);
   assert.ok(!w.sys.started.some((u) => u.unit === 'lab-J045-pilot1'));
   const rr = { ...run, cpu: 'heavy' as const, workers: 2 };
-  for (const form of ['$HOME/code/mtg-table', '${HOME}/code/mtg-table', '~/code/mtg-table', '/home/justin-a/code/mtg-table']) {
+  for (const form of ['$HOME/code/mtg-table', '${HOME}/code/mtg-table', '~/code/mtg-table', '/home/pat-q/code/mtg-table']) {
     const out = r.substitute(`cd ${form}/var`, rr);
     assert.equal(out, `cd ${r.checkout('mtg-table', 'heavy')}/var`, form);
     assert.equal(r.homeReference(out), null, form);
   }
-  for (const bad of ['cd $HOME/code/other', 'ls ~/code', 'cd /home/justin-a/code/mtg-table-main', 'cd ${HOME}/code/"mtg-table"']) assert.ok(r.homeReference(r.substitute(bad, rr)), bad);
+  for (const bad of ['cd $HOME/code/other', 'ls ~/code', 'cd /home/pat-q/code/mtg-table-main', 'cd ${HOME}/code/"mtg-table"']) assert.ok(r.homeReference(r.substitute(bad, rr)), bad);
 });
 
 test('review: a collected STATUS (or any reserved name) never overwrites the runner\'s STATUS', () => {
@@ -2537,7 +2537,7 @@ test('public copy: its signature ignores the clock (updated, elapsed, rate, ETA)
 const PRIVATE_DOC = (): StatusDoc => ({
   schema: 1, updated: '2026-10-03T10:00:00-04:00', paused: false,
   host: { load1: 1, memUsedGb: 1, memTotalGb: 2, swapUsedMb: 0, pressure: 0, cpus: 4, budgetGb: 1 },
-  running: [{ id: 'J001', title: 'Secret deck /home/justin-a/x', cpu: 'heavy', phase: 'commands', started: null, elapsed: 0, done: 1, total: 2, unit: 'games', ratePerHour: null, eta: null, workers: 1, workersMax: 1, errors: 0, paused: false, dataUpdated: null, pressureEvents: [], detail: 'lab-J001-run1' }],
+  running: [{ id: 'J001', title: 'Secret deck /home/pat-q/x', cpu: 'heavy', phase: 'commands', started: null, elapsed: 0, done: 1, total: 2, unit: 'games', ratePerHour: null, eta: null, workers: 1, workersMax: 1, errors: 0, paused: false, dataUpdated: null, pressureEvents: [], detail: 'lab-J001-run1' }],
   queue: [], waiting: [], finished: [], runner: { commit: 'abc', started: '2026-10-03T09:00:00-04:00', dryRun: false },
 });
 const SRC = (ladder: string | null = null): StatusSource => ({ status: PRIVATE_DOC, ladder: () => ladder });
@@ -2574,7 +2574,7 @@ test('local server: only the public copies — status sanitised, ladder as sanit
   const doc = JSON.parse(st.body) as StatusDoc;
   assert.deepEqual(doc, sanitise(PRIVATE_DOC()));
   assert.equal(doc.running[0]?.title, 'J001');
-  for (const leak of ['Secret', 'justin-a', 'lab-J001-run1', '"runner"', 'detail']) assert.ok(!st.body.includes(leak), leak);
+  for (const leak of ['Secret', 'pat-q', 'lab-J001-run1', '"runner"', 'detail']) assert.ok(!st.body.includes(leak), leak);
   assert.equal(answer('GET', '/status.json', {}, SRC()).body, st.body, 'the old path is the same public copy');
   assert.equal(answer('GET', '/public-ladder.json', {}, SRC()).status, 404);
   assert.equal(answer('GET', '/public-ladder.json', {}, SRC('{"schema":1}\n')).body, '{"schema":1}');
@@ -2801,9 +2801,9 @@ test('runner: an aborted job is in the ledger as aborted, and asks for no follow
 const PRIVATE_ENTRY = {
   key: 'J061@2026-10-05T06:10:00-07:00', id: 'J061', title: 'Overnight queue night 3 on the secret-cube with Lightning Bolt',
   decides: 'whether the private plan for the secret-cube keeps Lightning Bolt',
-  hypothesis: 'exploration costs under 10% because of /home/justin-a/code/lab secrets',
-  rule: 'D358; D354 gate 2 (gates.py REGRET_RULE), D358 again, see /home/justin-a/notes.md', outcome: 'failed',
-  reason: 'check: engine_errors <= 0.02 (engine_errors = 0.05) in /home/justin-a/code/lab/var/x.log',
+  hypothesis: 'exploration costs under 10% because of /home/pat-q/code/lab secrets',
+  rule: 'D358; D354 gate 2 (gates.py REGRET_RULE), D358 again, see /home/pat-q/notes.md', outcome: 'failed',
+  reason: 'check: engine_errors <= 0.02 (engine_errors = 0.05) in /home/pat-q/code/lab/var/x.log',
   headline: { n: 3, 'final.w': 0.12345678, 'cubes.secret-cube.done': 4 }, summary: 'results/J061/summary.md', finished: '2026-10-05T06:10:00-07:00',
   followups: [{ followup: 'jobs/J066-secret-slug.md', state: 'not-due' }, { followup: 'template morning-read', state: 'not-due' }],
   commits: { 'mtg-table': 'deadbee', ForgeCoach: 'cafef00' }, publicTitle: 'Overnight queue night 3', publicDecides: 'Keep card-level allocation', checks: 3, extra: 'unknown field',
@@ -3182,6 +3182,13 @@ test('D521: the budgets: whole (all threads but 2) by default, shared = the phys
 });
 
 test('D521: tools/runner.sh budget sets and shows; --mem-gb is refused (exit 2) above the lab, under 4 GB, or below a running or waiting job\'s need', () => {
+  // The CLI reads THIS machine's memory (D557): GitHub's 16 GB runner has 6.3 GB for heavy jobs, where the old fixed
+  // needs (J197 holding 10, J196 waiting for 12, --mem-gb 11) were refused as above the lab before the needs were read.
+  // So the needs scale to the machine: `waits` is a whole number strictly below its heavy-job memory (else a cap of
+  // `waits` is no cap and the status says 'install', not 'budget.json caps it'), 12 on any machine with more.
+  const heavy = budget(realSys().machine(), DEFAULT_BUDGET).heavyGb;
+  const waits = Math.min(12, Math.ceil(heavy) - 1);
+  assert.ok(waits - 1 >= 4 && waits < heavy, `this machine's lab has ${heavy} GB for heavy jobs: too little to test a cap between 4 GB and a job's need`);
   const dir = tmp('budget-cli');
   const cli = (...a: string[]) => spawnSync(process.execPath, [path.join(REPO, 'tools', 'runner', 'cli.ts'), 'budget', ...a, '--state', dir], { encoding: 'utf8' });
   let o = cli('shared');
@@ -3194,16 +3201,16 @@ test('D521: tools/runner.sh budget sets and shows; --mem-gb is refused (exit 2) 
   o = cli('--mem-gb', '3');
   assert.equal(o.status, 2);
   assert.match(o.stderr, /under 4 GB/);
-  // The daemon's needs.json: J197 runs holding 10 GB, J196 waits needing 12 -- on a machine whose lab has 12 GB for
-  // heavy jobs.  The CLI reads THIS machine's memory, and GitHub's runner (16 GB) has 6.3, where --mem-gb 11 is refused
-  // as above the lab before the needs are read (D557); so the needs scale down to the machine, as integers.
-  const heavy = budget(realSys().machine(), DEFAULT_BUDGET).heavyGb;
-  const waits = Math.min(12, Math.floor(heavy));
-  assert.ok(waits - 1 >= 4, `this machine's lab has ${heavy} GB for heavy jobs: too little to test a cap between 4 GB and a waiting job's need`);
+  // The daemon's needs.json: a waiting job's need, then a running job's hold, each above the cap asked for.
   fs.writeFileSync(path.join(dir, 'needs.json'), JSON.stringify({ at: 'x', running: { J197: waits - 2 }, waiting: { J196: waits } }));
   o = cli('--mem-gb', String(waits - 1));
   assert.equal(o.status, 2);
   assert.match(o.stderr, new RegExp(`below what J196 waits and needs ${waits} GB`));
+  assert.equal(readBudgetFile(dir)?.memGb, null, 'nothing written');
+  fs.writeFileSync(path.join(dir, 'needs.json'), JSON.stringify({ at: 'x', running: { J197: waits }, waiting: {} }));
+  o = cli('--mem-gb', String(waits - 1));
+  assert.equal(o.status, 2);
+  assert.match(o.stderr, new RegExp(`below what J197 runs and holds ${waits} GB`));
   assert.equal(readBudgetFile(dir)?.memGb, null, 'nothing written');
   o = cli('whole', '--mem-gb', String(waits));
   assert.equal(o.status, 0, o.stderr);
@@ -3593,7 +3600,7 @@ test('D521: alerts in the public copy: rebuilt from their fields, unknown kinds 
     schema: 1, updated: '2026-11-08T01:00:00-05:00', paused: false, state: 'degraded', idleSince: '2026-11-08T00:20:31-05:00', idleReason: 'memory backoff',
     host: { load1: 0, memUsedGb: 0, memTotalGb: 0, swapUsedMb: 0, pressure: 0, cpus: 16, budgetGb: 23.4 }, running: [], queue: [], waiting: [], finished: [],
     alerts: [
-      { at: '2026-11-08T00:20:31-05:00', id: 'J196', kind: 'memory-stop', needGb: null, availGb: 11.4, text: 'J196 /home/justin-a/x', detail: 'memory: /home/justin-a/x' },
+      { at: '2026-11-08T00:20:31-05:00', id: 'J196', kind: 'memory-stop', needGb: null, availGb: 11.4, text: 'J196 /home/pat-q/x', detail: 'memory: /home/pat-q/x' },
       { at: '2026-11-08T00:21:31-05:00', id: 'J196', kind: 'memory-wait', needGb: 18, availGb: 12.4, freeGb: 9.4, text: '' },
       { at: '2026-11-08T00:21:31-05:00', id: 'J198', kind: 'budget-wait', needGb: 9, availGb: null, freeGb: 7.4, behind: ['J197', '/etc/passwd'], text: '' },
       { at: '2026-11-08T00:21:31-05:00', id: '/etc', kind: 'memory-wait', needGb: 18, availGb: 9.4, text: '' },
