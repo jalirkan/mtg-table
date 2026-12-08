@@ -33,7 +33,8 @@ set -euo pipefail
 # beside the jar) and is then built on another -- the switch commit, or the lab
 # runner checking an older commit out after a newer one -- would otherwise boot
 # one engine's jar over the other's card scripts.  Only when the link exists
-# (CI never makes one) and FORGE_JAR does not override config.json.
+# (CI makes one only after its build, for the engine's web tests, D557) and
+# FORGE_JAR does not override config.json.
 if { [ -e "$REPO_ROOT/forge-home/res" ] || [ -L "$REPO_ROOT/forge-home/res" ]; } && ! forge_jar_overridden \
    && [ "$(readlink -f "$REPO_ROOT/forge-home/res")" != "$(readlink -f "$(dirname "$FORGE_JAR")/res")" ]; then
   echo "forge-home/res -> $(readlink "$REPO_ROOT/forge-home/res"), but the engine's res/ is $(dirname "$FORGE_JAR")/res: running tools/make-forge-home.sh"

@@ -26,9 +26,11 @@
  *    deck 2 is unchanged; the command reports the list and its skips, `--unplayable none` is D447's draw.
  *
  * The real library's mana costs and lands come from Forge's card scripts (the zip beside $FORGE_JAR or
- * config.json's jar, else forge-home/res).  WITHOUT THEM THE SUITE FAILS (#154 review): costed by
+ * config.json's jar, else forge-home/res).  WITHOUT THEM IT NEVER FALLS BACK (#154 review): costed by
  * printed colours, castability would "pass" without one real cost.  So it needs the engine's res/,
- * which CI's web job does not have.
+ * which CI's web job does not have: there the whole suite is skipped as one, and CI's bridge job, which
+ * installs the pinned engine, runs it with MTGTABLE_REQUIRE_ENGINE=1, as the gate does (D557,
+ * ./engine-scripts.ts).
  *
  * Castability is checked by an INDEPENDENT checker below (`independentCheck`), which shares no code with
  * deckcensus.ts: a land's colours from its script's ability lines (`A:AB$ Mana ... Produced$`, `ChangeZone
@@ -42,11 +44,11 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { test as nodeTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
-  castable, censusPopulation, CARD_FLOW_STUDY, landSources, decksCommand, defaultScriptsZip, generateDeck, landCount, landPlan, parseManaCost, poolBands, crossBands,
+  castable, censusPopulation, CARD_FLOW_STUDY, landSources, decksCommand, generateDeck, landCount, landPlan, parseManaCost, poolBands, crossBands,
   scriptCost, scriptLookup, scriptManaCost, sourcesOf, type CensusCard, type DeckRecord, type Makeup,
   coloursOf, cubeCtx, cubeNameOf, cubePool, drawCubeRun, drawDeck, makeupOf, repeatCapCount, CUBE_KS, DEFAULT_MAX_SHARE_K1, REPEAT_CAP_FLOOR,
   ENGINE_UNPLAYABLE_FILE, loadEngineUnplayable, parseEngineUnplayable,
@@ -55,18 +57,22 @@ import { defaultGameTimeoutSec, pairingOf, planExtension, replayPlan, rowOf, sea
 import { cardsTsv, censusReadCommand, dedupe, readCensus, shareBin, spectrumMd, strictJson, SHARE_BINS } from '../../tools/cubelab/censusread.ts';
 import { rng } from '../../tools/cubelab/rng.ts';
 import { openForgeScripts } from '../../tools/forge-scripts.ts';
+import { engineScriptsZip, engineSkip } from './engine-scripts.ts';
 import { BANDS, type Band } from '../../tools/cubelab/census.ts';
 import { unusedPositionals } from '../../tools/cubelab/cli.ts';
 
 const REPO = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
 const poolText = readFileSync(join(REPO, 'cubes', 'library', 'library-pool.tsv'), 'utf8');
 const censusText = readFileSync(join(REPO, 'cubes', 'library', 'census.tsv'), 'utf8');
-let zip: string | null = null;
-try { zip = defaultScriptsZip(REPO); } catch { zip = null; }
-const scripts = (zip ? openForgeScripts(zip) : null) ?? openForgeScripts(join(REPO, 'forge-home/res/cardsfolder/cardsfolder.zip'));
-if (!scripts) throw new Error('cubelab-deck-census: no Forge card scripts (FORGE_JAR / config.json forgeJar beside res/cardsfolder/cardsfolder.zip, or forge-home/res): the deck census needs real costs, and this suite fails rather than fall back to printed colours');
-const scriptOf = scriptLookup(scripts);
-const { lib, noScript } = censusPopulation(poolText, censusText, scriptOf);
+// D557: never a fallback to printed colours.  Without the engine's scripts every test of this file is skipped as one
+// (CI's web job), or the file fails where the engine is required (CI's bridge job and the gate: ./engine-scripts.ts).
+const zip = engineScriptsZip(REPO);
+const opened = zip ? openForgeScripts(zip) : null;
+const skip = engineSkip(opened !== null, 'cubelab-deck-census (the deck census needs real costs, and never falls back to printed colours)');
+const scripts = opened as NonNullable<typeof opened>;   // read only by tests, which do not run when it is null
+const test: typeof nodeTest = skip ? ((name: string) => nodeTest(name, { skip }, () => {})) as unknown as typeof nodeTest : nodeTest;
+const scriptOf = skip ? (): string | null => null : scriptLookup(scripts);
+const { lib, noScript } = skip ? { lib: [] as CensusCard[], noScript: [] as string[] } : censusPopulation(poolText, censusText, scriptOf);
 const byName = new Map(lib.map((c) => [c.name, c]));
 const quiet = (): void => {};
 
