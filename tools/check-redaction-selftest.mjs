@@ -850,6 +850,19 @@ for (const file of ['a6-library-reveal-is-not-a-whitelist.jsonl', 'a6-opponent-h
     if (named(pub)) bad(`A10/stack: a notice naming card ${built.stackCard.id}, face up on the stack in the state before it (${built.f}), was flagged: ${pub.problems[0]}`);
     else if (!hid.problems.some((p) => p.includes('which the last snapshot concealed'))) bad(`A10/stack: a notice naming card ${built.stub.id}, a stub in the opponent's hand (${built.f}), was NOT flagged -- the negative control`);
     else console.log(`  ok    A10 and the stack (${built.f}): a notice naming the face-up stack card ${built.stackCard.id} passes; one naming the hand stub ${built.stub.id} fails`);
+
+    // The third control: the same state with that stack card FACE DOWN, its face
+    // blanked the way the gate blanks one this seat may not see (hard rule 8:
+    // name "", setCode "???", alt null).  The stack is not a door for it: a
+    // notice naming it must still fail.
+    const last = JSON.parse(built.lines[built.lines.length - 1]);
+    last.body.stackCards = last.body.stackCards.map((c) => c.id !== built.stackCard.id ? c
+      : { ...c, name: '', faceDown: true, setCode: '???', alt: null });
+    const downLines = [...built.lines.slice(0, -1), JSON.stringify(last)];
+    const downText = `${downLines.join('\n')}\n${JSON.stringify({ v: 1, seq: built.seq + 1, t: 0, dir: 's2c', type: 'notice', body: { level: 'info', title: `Something (${built.stackCard.id})`, text: '' } })}\n`;
+    const down = checkFile('a10-stack-face-down.jsonl', { partial: true, text: downText });
+    if (!down.problems.some((p) => p.includes('which the last snapshot concealed'))) bad(`A10/stack: a notice naming card ${built.stackCard.id}, FACE DOWN with a blank name on the stack in the state before it (${built.f}), was NOT flagged -- the stack let a concealed card through; got ${down.problems[0] ?? 'a pass'}`);
+    else console.log(`  ok    A10 and the stack (${built.f}): the same card face down with a blank name on the stack -- a notice naming it fails`);
   }
 }
 
