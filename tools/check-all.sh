@@ -382,6 +382,11 @@ unset MTG_TABLE_CONFIG
 # (measuring another engine).  Either way the engine is the first line of the
 # console and of gate.log.
 if forge_jar_is_pinned; then
+  # The pinned engine is installed before any job reads it (2026-12-07, the
+  # merge's first gate run: a checkout that had never built failed at step 1 on a
+  # bare `cd` into var/forge-engine/<version>/, because step 1 makes a Forge home
+  # before any build has called the installer).  A no-op when it is verified.
+  ./tools/get-forge.sh --if-pinned || { echo "check-all: tools/get-forge.sh could not install the pinned engine -- run it directly for the detail" >&2; exit 2; }
   GATE_ENGINE="engine: pinned Forge $(forge_pin_get version) ($(forge_pin_get implementationVersion)), $FORGE_JAR"
 elif [ "${GATE_UNPINNED_OK:-0}" = "1" ]; then
   GATE_ENGINE="engine: UNPINNED (GATE_UNPINNED_OK=1), $FORGE_JAR -- not the pin in tools/forge-engine.json; no merge stands on this run"
