@@ -171,3 +171,11 @@ commit, which closes both.
    `web/test/claude-md.test.ts` after regenerating `docs/claude-md-rules.txt`.
 6. `sha1sum` of the `~/forge` jar (`62207d14…b1b`, the 2.0.14 jar) and of the `~/.forge/decks/constructed/` tree
    before and after: unchanged.
+7. The gate, `./tools/check-all.sh` from a deleted `bridge/out`, `WSPORT=9844` (clear of the live 8642–8646 and of
+   another gate on 9650): **check-all OK** at `GATE_JOBS=2`, wall 956.6 s for 63 jobs whose seconds sum to 1858.4 s,
+   load 15.2 to 19.0 beside other sessions' work (run 20261207-195611-436714). Two earlier runs are not the one
+   this stands on: the first failed at 12e because this worktree had no `var/cards/cards.sqlite` (copied in from
+   another checkout, as 12e's message says to provide one); the second, at `GATE_JOBS=4` and load 17, failed at
+   10g alone — game 3 of the three ended with `OVER WITHOUT A gameOver STATE` right after `NEW GAME 3`, the
+   next-game race of report 14 §4.1 that D114's queue narrows, on the 2.0.14 engine and an unchanged bridge
+   (D135: reported, not retried as if it had not happened).
