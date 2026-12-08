@@ -277,11 +277,12 @@ node tools/build-deck.ts --check            # D116: exit 1 if a .dck is not its 
 node tools/audit-deck.mjs decks/pacho-shield.dck   # per card: ok / missing / broken on the
                                             # configured engine; read-only, a throwaway home
                                             # under var/audit-deck/; needs bridge/out. Not in
-                                            # check-all. decks/fra-rw-aggro.dck: 19/31/0, exit 1
+                                            # check-all. decks/fra-rw-aggro.dck: 50/0/0 on 2.0.16
 ./tools/javap-seam-diff.sh <old.jar> <new.jar>     # the bridge's Forge API, diffed (read-only)
 ./tools/coach-grade.sh selftest            # D334: the grader's engine smoke (rebuild, CRN, 10 playouts; ~30 s)
-./tools/coach-grade.sh grade --log fixtures/games/human-trample-7.jsonl --frame 941 --type attack \
+./tools/coach-grade.sh grade --log fixtures/games-2.0.14/human-trample-7.jsonl --frame 941 --type attack \
     --opp-deck decks/morph-probe.dck --playouts 200          # one decision, every option to game end
+                                            # (the self-test's own decision, in the frozen corpus: D555)
 ./tools/coach-grade.sh batch --moments var/coach-grade/m.jsonl --out var/coach-grade/g.jsonl --jobs 6
 ./tools/coach-grade.sh rollout-selftest  # D382: one position labelled twice on one seed, the refusals (~30 s)
 python3 tools/ml/rollout_labels.py plan --data DATA --n 50000 --out var/ml/rollout/moments.jsonl   # D382

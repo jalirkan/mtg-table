@@ -256,6 +256,8 @@ workshop — Doom's iron mask under a green hood, HYDRA in green and yellow, the
 Kangs' blue masks. `docs/evidence/villain-identity.md` is what was measured, and
 `docs/handbook.md`'s *Villain identity* is what each one looks like.
 
+*2026-12-07 (D555):* re-recorded at the same seed and flags on Forge 2.0.16, it is a different game — 19 turns, and the villains **lose** (Pacho's seat wins); Doctor Doom's Doombots never come face up in it. The counts above are the 2.0.14 game's, which stays in the frozen corpus, `fixtures/games-2.0.14/`.
+
 ### What was checked (details: report 08 §8, `docs/evidence/match-setup.md`)
 
 - `node tools/check-deck.mjs decks/doom-legion.dck --scryfall` — PASS: 27 scripts
@@ -387,6 +389,8 @@ most creatures on the table (14 of 17). Every creature reads as itself in the
 arena and the workshop — the team as Zemo's squad, MACH-1's red lenses, Radioactive
 Man's glow (`docs/handbook.md`'s *More villain identity*; `docs/evidence/more-villain-identity.md`).
 
+*2026-12-07 (D555):* re-recorded at the same seed and flags on Forge 2.0.16, it is a different game — 32 turns, the Masters of Evil win. The counts above are the 2.0.14 game's, which stays in the frozen corpus, `fixtures/games-2.0.14/`.
+
 ## `hulk-family.dck` — Hulk Family
 
 **Everyone the gamma bomb touched, and the people around them:** Hulk three ways
@@ -443,6 +447,8 @@ its 18 creatures on the table (Rick Jones mills five of its own Hulks). The Hulk
 are gamma bodies — green, red, grey-olive, the biggest people on the table
 (`docs/handbook.md`'s *More villain identity*).
 
+*2026-12-07 (D555):* re-recorded at the same seed and flags on Forge 2.0.16, it is a different game — 14 turns, the Hulk family wins. The counts above are the 2.0.14 game's, which stays in the frozen corpus, `fixtures/games-2.0.14/`.
+
 ## `wakanda.dck` — Wakanda
 
 **Black Panther's kingdom:** four Black Panthers (T'Challa, Claws of Bast, Most
@@ -485,6 +491,8 @@ creatures on the table, a 48-card table on its last turns. The Black Panthers we
 the panther's mask and cowl, and the Dora Milaje carry the spear, the kit's one new
 kind for these decks (`docs/handbook.md`'s *More villain identity*).
 
+*2026-12-07 (D555):* re-recorded at the same seed and flags on Forge 2.0.16, it is a different game — 17 turns, Wakanda wins. The counts above are the 2.0.14 game's, which stays in the frozen corpus, `fixtures/games-2.0.14/`.
+
 ---
 
 ## The probe decks
@@ -507,7 +515,7 @@ the path fires every game.
 | `search-probe.dck` | 20 Forest, 20 Rampant Growth | `choose_entities` with a `delayedReveal` (library search) | ten-games seed 2, `human-search-7` |
 | `sideboard-probe.dck` | 18 Forest, 22 Garruk's Companion; sideboard 15 Giant Growth | the `sideboard` ask between games | check-all step 9d |
 | `select-probe.dck` | 9 Mountain, 8 Island, 6 Lightning Bolt, 4 Into the Void, 4 Careful Study, 9 Gray Ogre | a player target ("any target"), a creatures-only multi-target, a discard-two list, attack and block declarations: `input.selectable.chosen` / `playerIds` (M65, M66) | `tools/ws-select-probe.mjs` (D421–D423) |
-| `trample-probe.dck` | 18 Forest, 22 Garruk's Companion | `assign_damage` (a trampler) | ten-games seed 8, `human-trample-7` |
+| `trample-probe.dck` | 18 Forest, 22 Garruk's Companion | `assign_damage` (a trampler) | ten-games seed 8, `human-trample-12` (`human-trample-7` in the frozen 2.0.14 corpus; seeds 1–11 ask no `assign_damage` on 2.0.16, D555) |
 | `yield-probe.dck` | 18 Forest, 22 Thallid | the same triggered ability on the stack every turn (auto-yield) | check-all step 10g, `human-yield-13` |
 
 `tools/check-deck.mjs` warns `AI:RemoveDeck:All` on Manamorphose and Volcano

@@ -191,7 +191,9 @@ menu first, every give-up cost prompt has a Cancel that undoes the activation,
 a land still taps) and then the adversary on the same deck. Each of 10a–10g and 10h's second session is asserted for exactly one `over`,
 `over` last, and its log through `check-redaction.mjs` — including the CLIENT
 log, which is a different shape on purpose. Then `check-redaction.mjs` over the
-committed fixtures (`games/` **and** `synthetic/`) *and* every fresh recording →
+committed fixtures (`games/` **and** `synthetic/`; `games/` is the living corpus,
+and the frozen `games-2.0.14/` is read only where `web/CLAUDE.md`'s *Two corpora*
+says, D555) *and* every fresh recording →
 `check-redaction-selftest.mjs` and `check-seat-pair-selftest.mjs` → **12b**, `node tools/build-workshop-catalog.ts
 --check` (the workshop's generated `catalog.json` is byte for byte what `decks/`,
 `fixtures/games/` and `cues.json`'s card names make; it needs no `node_modules`,

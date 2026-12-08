@@ -121,6 +121,8 @@
 7. **Prepare exposes the paint, once, in the file** (**D198**). The arena draws a
 **The relief cache is the tier's second folder** (**D225**): `personal/relief/`,
 **`npm --prefix web test` is hermetic, and it is kept that way by
+**Two corpora of recordings, and a new test reads the living one** (**D555**).
+**The frozen directory is never re-recorded, edited or added to**; a new test uses
 1. **Nothing under `web/src/render/` may import CSS at module level.** There is
 **`node`** environment, and neither can load a stylesheet; a component that
 2. **`CardTile` is THE card renderer.** Every card in every zone — battlefield,
@@ -469,6 +471,8 @@ span: `--joints bind|rest` reads the joints and the vertices in ONE pose
 span: Prepare exposes the paint, once, in the file
 span: The relief cache is the tier's second folder
 span: `npm --prefix web test` is hermetic, and it is kept that way by `MTGTABLE_WS_LOGS`.
+span: Two corpora of recordings, and a new test reads the living one
+span: The frozen directory is never re-recorded, edited or added to
 span: Nothing under `web/src/render/` may import CSS at module level.
 span: `CardTile` is THE card renderer.
 span: M7's arena has its own single card renderer, `arena/scene/CardPlane.tsx`

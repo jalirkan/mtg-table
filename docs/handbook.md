@@ -2260,8 +2260,8 @@ in order, the active one lit in the colour of whoever's turn it is, and your
 stops as two pips per phase (left: your turn, right: the opponent's) — the same
 stops the board's phase strip shows, and a click sends the same act.
 
-Recordings made before M49 (every committed fixture but `villain-doom-248`, the
-corpus's first M49 recording) have no keywords: their strips show the bar, pips
+Recordings made before M49 (the frozen 2.0.14 corpus but `villain-doom-248`; the
+living corpus is recorded after it, D555) have no keywords: their strips show the bar, pips
 and marks only. The workshop's **status strip**
 rehearsal shows the icons on any creature — with a sample of keywords, which its
 fiction line says is the workshop's — so their size and placement can be judged
@@ -2299,11 +2299,13 @@ exactly as before.
 
 **See it**: `npm --prefix web run dev`, then `#workshop` — the list shows the
 Doom Legion second, and typing *doom legion* in its search lists all 27 — or the
-villains' own game in the arena at its last turn, thirteen villains on the table:
-`/?replay=games/villain-doom-248.jsonl#arena`, scrubbed to frame 388. The game
-itself is `node tools/narrate.mjs fixtures/games/villain-doom-248.jsonl`: Doom's
-Plan pays off the turn he arrives with his Doombots, and the villains win on turn
-24. What was measured — the census that chose the seed, every corpus count that
+villains' own game in the arena at its last turn:
+`/?replay=games/villain-doom-248.jsonl#arena`, scrubbed to its end. The game
+itself is `node tools/narrate.mjs fixtures/games/villain-doom-248.jsonl`: on Forge
+2.0.16 the villains lose on turn 19 (D555). The 2.0.14 game this section was written
+from — Doom's Plan paying off the turn he arrives with his Doombots, thirteen
+villains on the table at frame 388, the villains winning on turn 24 — is
+`fixtures/games-2.0.14/villain-doom-248.jsonl`, the frozen corpus. What was measured — the census that chose the seed, every corpus count that
 moved, three defects the new recording found and this change fixed, and the
 crowded table's draw calls (its last turns put 49 cards on the table, over the
 bench's lines before any villain is dressed — D222) — is
@@ -2334,7 +2336,7 @@ owner's question 31 in PLAN.md. A face-down or hidden card gets none of it. The
 fix pass (D232) re-dressed nine of these after reading them side by side at the
 table's distance, where the Hulks had been one green body told apart by size.
 
-The crowded tables cost triangles: the Masters of Evil's and Wakanda's last
+The crowded tables cost triangles (measured on the 2.0.14 games, D233): the Masters of Evil's and Wakanda's last
 turns are over report 13 §8.2's 30,000 dressed (the Masters' over it bare, too),
 and that is accepted with its numbers (D233) rather than met —
 `traits.test.ts` holds the part identity adds, so it cannot grow unrecorded.
@@ -2342,10 +2344,13 @@ Wakanda's table places 25 lands on its last turns, and every one is drawn (the
 terrain's cap is 32 since D230).
 
 **See it**: `npm --prefix web run dev`, then `#workshop` — type a deck's name in
-its search — or a game in the arena: `/?replay=games/villain-wakanda-232.jsonl#arena`
-(scrub to frame 527, 48 cards and 25 lands on the table),
-`/?replay=games/villain-masters-of-evil-33.jsonl#arena` (frame 371) or
-`/?replay=games/villain-hulk-family-261.jsonl#arena` (frame 427). What was
+its search — or a game in the arena: `/?replay=games/villain-wakanda-232.jsonl#arena`,
+`/?replay=games/villain-masters-of-evil-33.jsonl#arena` or
+`/?replay=games/villain-hulk-family-261.jsonl#arena`, scrubbed to the last turns
+(re-recorded on Forge 2.0.16, D555: each AI deck wins, in 17, 32 and 14 turns).
+The frames this section was written from — Wakanda's frame 527 with 48 cards and
+25 lands on the table, the Masters' 371, the Hulks' 427 — are in the 2.0.14 games,
+`fixtures/games-2.0.14/`. What was
 measured — the census, every corpus count that moved, five things the new tables
 showed, and the draw calls and triangles each deck's busiest frame costs — is
 `docs/evidence/more-villain-identity.md`.
@@ -3021,8 +3026,9 @@ mtg-table/
                              make-fixture.ts; README.md is how to use it
 
   fixtures/
-    games/*.jsonl            committed recordings. ENGINE-PRODUCED ONLY — this directory
-                             is the Java-to-TypeScript drift contract and
+    games/*.jsonl            committed recordings, the LIVING corpus (D555): recorded on
+                             the pinned engine, Forge 2.0.16. ENGINE-PRODUCED ONLY — this
+                             directory is the Java-to-TypeScript drift contract and
                              web/test/fixtures.test.ts globs exactly it.
                              AI-vs-AI (RecordMatch, no seat): g1/g2/g3 are
                              pacho-shield.dck at seeds 42/7/2026; morph.jsonl is
@@ -3033,15 +3039,23 @@ mtg-table/
                              HUMAN-SEAT (M2, MtgTable --transport auto, so the only ones
                              carrying input/ask/answer/notice/over frames and a
                              `transport` session-header key): human-auto-42/-7/-2026,
-                             plus human-trample-7 (the assign_damage ask) and
+                             plus human-trample-12 (the assign_damage ask; the frozen
+                             2.0.14 corpus keeps human-trample-7) and
                              human-scry-7 (input.focusCard).
                              M5 added four more, each one an ask kind that had never
                              been recorded from the engine: human-search-7
                              (choose_entities + delayedReveal), human-amount-7
                              (assign_amount, and confirm under --mana-lost-prompt),
                              human-number-7 (text) and human-ability-42 (ability_menu
-                             plus 7 clickAbility ACTS).  A --probe recording says so in
+                             plus 8 clickAbility ACTS on 2.0.16).  A --probe recording says so in
                              its session header (policy/prefs, amendment M31)
+    games-2.0.14/*.jsonl     the FROZEN corpus (D555): the 22 recordings games/ held
+                             before the switch, byte for byte, made on Forge 2.0.14.
+                             Never re-recorded or added to; read only by the tests
+                             that pin particular frames (web/test/corpus.ts) and the
+                             few readers web/CLAUDE.md's *Two corpora* names
+    pinned/                  two symlinks (games -> ../games-2.0.14, synthetic ->
+                             ../synthetic) for the frame-pinning tests' paths
     synthetic/*.jsonl        hand-built logs for shapes an AI-vs-AI game never emits: an
                              input whose focusCard is not in the snapshot, all ELEVEN ask
                              kinds with their answers, a face-down card in three

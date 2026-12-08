@@ -25,6 +25,24 @@ enough to turn a green suite red with nothing in the repo changed (282 pass / 3
 fail with them present, 279 / 0 with them moved aside). A test whose result
 depends on what is lying around in `var/` is not a test.
 
+**Two corpora of recordings, and a new test reads the living one** (**D555**).
+`fixtures/games/` is the **living** corpus: recorded on the pinned engine (Forge
+2.0.16), and read by everything that compares with the engine or sweeps the
+corpus — the gate's drift steps, `check-redaction.mjs` over the fixtures, the
+render-every-fixture tests, the eval and narrator goldens, the corpus statistics,
+the workshop catalog. `fixtures/games-2.0.14/` is **frozen**: the 22 recordings
+that were `fixtures/games/` before the switch, byte for byte `main`'s at
+`2cad9fe9e`, made on Forge 2.0.14. It is read only by the tests that pin
+particular frames or games — through `web/test/corpus.ts` (`FROZEN_GAMES`,
+`FROZEN_DIR`, `PINNED_FIXTURES`) and `fixtures/pinned/`, whose two symlinks
+(`games` → `../games-2.0.14`, `synthetic` → `../synthetic`) keep the paths those
+tests name — by the three ML tests that fit or read particular games
+(`tools/ml/tests/test_eval.py`, `test_fit_saves_first.py`, `test_human.py`), and by
+`tools/build-workshop-catalog.ts` for a name the living corpus never shows face up.
+**The frozen directory is never re-recorded, edited or added to**; a new test uses
+the living corpus, and a test moved from the frozen corpus onto the living one is
+progress (`fixtures/games-2.0.14/README.md`).
+
 ## The web client — the conventions M4 added
 
 The board is now a real Magic table (`docs/research/10-board-ui-spec.md` is its
