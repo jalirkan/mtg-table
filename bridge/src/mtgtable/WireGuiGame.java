@@ -4823,7 +4823,16 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         // for this same key, so "Always Yes" answers the question in front of
         // you as well as every later one.
         c.setTriggerDecision(raw, decision, abilityScope);
-        c.setShouldAutoYield(raw, yield, abilityScope);
+        // D553: the store itself, as 2.0.14's PlayerControllerHuman.setShouldAutoYield
+        // was.  2.0.16's adds tryAutoPassNow(), which passes priority at once when the
+        // yielded item is the one on top -- so "Always yes" would also press OK for
+        // the player.  The board keeps 2.0.14's meaning: the yield answers the LATER
+        // prompts; the one in front of the player is still theirs to answer.
+        if (y != null) {
+            y.setShouldAutoYield(raw, yield, abilityScope);
+        } else {
+            c.setShouldAutoYield(raw, yield, abilityScope);
+        }
         yieldsSet.incrementAndGet();
     }
 
