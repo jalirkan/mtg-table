@@ -51,7 +51,7 @@ import forge.game.GameOutcome;
 import forge.game.GameRules;
 import forge.game.GameType;
 import forge.game.Match;
-import forge.game.event.GameEventFlipCoin;
+import forge.game.event.GameEventShuffle;
 import forge.game.event.GameEventTurnBegan;
 import forge.game.player.Player;
 import forge.game.player.RegisteredPlayer;
@@ -201,11 +201,14 @@ import mtgtable.ai.SeatSpec;
  * A Bo3 here alternates play and draw on purpose, so that being on the play is
  * spread evenly over both drafters.  Forge decides the first player in the
  * private {@code GameAction.determineFirstTurnPlayer}: a coin flip
- * ({@code GameEventFlipCoin}, then {@code Aggregates.random(players)}, which is
- * {@code MyRandom.getRandom().nextInt(2)}) for the first game of a
+ * ({@code Aggregates.random(players)}, which is
+ * {@code MyRandom.getRandom().nextInt(2)}; on Forge 2.0.16 the toss's winner
+ * then chooses, and an AI chooses to play) for the first game of a
  * {@code Match}, the loser's choice after it.  So every game is its own
- * one-game {@code Match}, and at the flip event the lab hands {@code MyRandom}
- * a {@link ForcedFirst} whose next {@code nextInt} names the seat due to play
+ * one-game {@code Match}, and just before the toss -- at the last opening
+ * shuffle since the 2.0.16 port (D553), at {@code GameEventFlipCoin} on 2.0.14,
+ * which fired before the toss then -- the lab hands {@code MyRandom}
+ * a {@link ForcedFirst} whose next draw names the seat due to play
  * and which puts the seeded generator straight back -- the game's own random
  * stream is not consumed by the flip at all.  The first {@code GameEventTurnBegan}
  * is read back and reported ({@code onPlayVerified}).
@@ -1182,12 +1185,29 @@ public final class CubeLab {
             this.result = result;
         }
 
+        /** Library shuffles seen so far; the toss comes after the last player's opening shuffle. */
+        private int shuffles;
+        private boolean armed;
+
+        /**
+         * Forge 2.0.16 (D553): {@code GameEventFlipCoin} is now fired AFTER the toss
+         * ({@code GameAction.determineFirstTurnPlayer}: {@code Aggregates.random},
+         * then the event naming the winner, then the winner's
+         * {@code chooseStartingPlayer}, which an AI answers with itself), so the
+         * flip is too late to arm on.  {@code Match.prepareAllZones} shuffles each
+         * player's library once ({@code GameEventShuffle}) and draws nothing after
+         * the last one before the toss, so the generator is handed over there.
+         */
         @Subscribe
-        public void flip(final GameEventFlipCoin e) {
+        public void shuffle(final GameEventShuffle e) {
+            if (armed || ++shuffles < game.getPlayers().size()) {
+                return;
+            }
+            armed = true;
             final List<Player> players = new ArrayList<>(game.getPlayers());
             for (int i = 0; i < players.size(); i++) {
                 if (players.get(i).getLobbyPlayer() == due) {
-                    MyRandom.setRandom(new ForcedFirst(MyRandom.getRandom(), i));
+                    MyRandom.setRandom(new ForcedFirst(MyRandom.getRandom(), i, players.size()));
                     return;
                 }
             }
@@ -1256,27 +1276,50 @@ public final class CubeLab {
      * A {@code Random} whose next bounded {@code nextInt} is the given index, and
      * which puts the seeded generator back into {@code MyRandom} at that moment.
      * Every other draw is the seeded generator's own.
+     *
+     * <p>Forge 2.0.16 (D553): {@code MyRandom.setRandom} wraps whatever it is
+     * given in its {@code CountingRandom}, whose every method funnels through
+     * {@code next(bits)} = {@code delegate.nextInt() >>> (32 - bits)}, so the
+     * toss's {@code nextInt(bound)} reaches this class as a no-argument
+     * {@code nextInt()}.  The first one therefore returns the 32 bits that
+     * {@code Random.nextInt(bound)} turns into {@code index}: for a power-of-two
+     * bound it keeps the top bits of {@code next(31)}, otherwise the remainder.
+     * The direct {@code nextInt(bound)} override is kept for a generator that is
+     * not wrapped.
      */
     static final class ForcedFirst extends Random {
         private static final long serialVersionUID = 1L;
         private final transient Random inner;
         private final int index;
+        private final int bound;
         private boolean used;
 
-        ForcedFirst(final Random inner, final int index) {
+        ForcedFirst(final Random inner, final int index, final int bound) {
             this.inner = inner;
             this.index = index;
+            this.bound = bound;
         }
 
-        @Override public int nextInt(final int bound) {
+        @Override public int nextInt(final int b) {
             if (!used) {
                 used = true;
                 MyRandom.setRandom(inner);
-                return Math.min(index, bound - 1);
+                return Math.min(index, b - 1);
             }
-            return inner.nextInt(bound);
+            return inner.nextInt(b);
         }
-        @Override public int nextInt() { return inner.nextInt(); }
+        @Override public int nextInt() {
+            if (!used) {
+                used = true;
+                MyRandom.setRandom(inner);
+                final int i = Math.min(index, bound - 1);
+                // CountingRandom's next(31) is this value >>> 1, and Random.nextInt(bound) maps it to i
+                return (bound & -bound) == bound
+                        ? i << (32 - Integer.numberOfTrailingZeros(bound))
+                        : i << 1;
+            }
+            return inner.nextInt();
+        }
         @Override public long nextLong() { return inner.nextLong(); }
         @Override public double nextDouble() { return inner.nextDouble(); }
         @Override public float nextFloat() { return inner.nextFloat(); }
