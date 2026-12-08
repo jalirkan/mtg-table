@@ -226,10 +226,13 @@ import mtgtable.Json.JsonOut;
  * The M2 seam: one human seat's {@code IGuiGame}, rendered as
  * {@code docs/protocol.md} frames over a {@link Transport}.
  *
- * <p>All 37 abstract members are present ({@code docs/research/07-wireguigame-spec.md}
- * section 3 -- 36 from {@code IGuiGame} plus {@code AbstractGuiGame}'s own
- * {@code protected updateCurrentPlayer}, which is not on the interface and
- * without which the class does not compile).  Every one of them either pushes a
+ * <p>All 27 abstract members are present -- 26 from {@code IGuiGame} plus
+ * {@code AbstractGuiGame}'s own {@code protected updateCurrentPlayer}, which is
+ * not on the interface and without which the class does not compile.  That is
+ * Forge 2.0.16's seam (D553); 2.0.14's was 37
+ * ({@code docs/research/07-wireguigame-spec.md} section 3), and the ten it lost
+ * became defaults or went away -- the overrides of the defaults are kept, so
+ * the run summary still names them when they fire.  Every one of them either pushes a
  * frame, asks a question, or returns a documented default; <b>none of them
  * throws</b>, because a game that degrades is debuggable and a game that
  * dead-ends is not.
@@ -1194,7 +1197,7 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         }
     }
 
-    /** Record that a member of the 37 actually fired, for the evidence table. */
+    /** Record that a member (of the 27, or an overridden default) actually fired, for the evidence table. */
     private void fired(final String member) {
         membersFired.add(member);
     }
@@ -1849,8 +1852,8 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
      * <p>This is the only thing that arms {@link #inputSeen}, and that is the
      * whole difference between it and {@link #mutateInput}: every caller here is
      * Forge telling this seat something ({@code showPromptMessage},
-     * {@code updateButtons}, {@code setSelectables}, {@code setHighlighted},
-     * {@code setWeaklySelectable}, {@code setCard}, the zone hints), so an act
+     * {@code updateButtons}, {@code setSelection}, {@code setCard}, the zone
+     * hints), so an act
      * arriving after one of them has a board to act on.  {@code onResync} is
      * <em>not</em> one of those -- it is a client frame (protocol section 2.4),
      * callable by any transport at any time -- and when it went through here it
@@ -1869,9 +1872,9 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         final InputPeek.Facts facts = peekInput(seat);
         mutateInput(s -> {
             f.accept(s);
-            // A targeting or list input's facts hold only while its
-            // setSelectables is in force: its onStop clears them while the
-            // object is still on the queue (InputPeek.Facts).
+            // A targeting or list input's facts hold only while its selection
+            // is in force: its stop() clears it (setSelection with no cards)
+            // while the object is still on the queue (InputPeek.Facts).
             s.peek = facts.needsSelectables() && s.selMax == 0 && s.selectable.isEmpty()
                     ? InputPeek.Facts.NONE : facts;
         });
@@ -3161,11 +3164,13 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
      * touching a view if the generation has moved.  That is sound rather than
      * lucky because of the order inside Forge: the only thing that can free
      * {@code Game-0} is the input being stopped, and
-     * {@code InputSyncronizedBase.stop()} runs {@code onStop()} first --
-     * {@code InputPassPriority.onStop} &rarr;
-     * {@code PlayerControllerHuman.clearActionableCards} &rarr;
-     * {@code IGuiGame.clearWeaklySelectable}, i.e. one of our
-     * {@link #engineInput} calls -- and only then counts the latch down.  So the
+     * {@code InputSyncronizedBase.stop()} calls {@code IGuiGame.setSelection}
+     * before anything else that can free it -- one of our {@link #engineInput}
+     * calls ({@link #setSelection}) -- and only then counts the latch down
+     * (Forge 2.0.16, javap: {@code onStop}, then {@code setSelection}, then the
+     * EDT post, {@code removeInput}, {@code countDown}; on 2.0.14 it was
+     * {@code InputPassPriority.onStop} &rarr; {@code clearActionableCards} &rarr;
+     * {@code clearWeaklySelectable}, D553).  So the
      * generation has already moved by the time the game thread can resume, and a
      * build that sees the old generation is a build the parked thread is still
      * parked for.  A menu dropped this way is stale regardless: Forge has left
@@ -4897,7 +4902,8 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
      *       {@code InputSyncronizedBase.showAndWait()} is
      *       {@code inputQueue.setInput(this); awaitLatchRelease();} and
      *       {@code stop()} runs {@code onStop()} -> our {@code engineInput}
-     *       pushes -> {@code removeInput} -> {@code countDown}, in that order.
+     *       pushes ({@code setSelection} on Forge 2.0.16, D553) ->
+     *       {@code removeInput} -> {@code countDown}, in that order.
      *       So a non-null input means a thread is sitting in
      *       {@code cdlDone.await()} for it, and for a one-human match that
      *       thread is {@code Game-0}.  {@code InputLockUI} -- what Forge shows

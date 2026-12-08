@@ -37,7 +37,7 @@ import forge.util.ThreadUtil;
  *       arrive on four different threads; everything else in a frame comes from
  *       {@code Snap.state()}, which runs on the game thread.</li>
  *   <li><b>R2</b> -- <b>only the game thread may block.</b> {@link #ask} asserts
- *       it.  {@code openZones} / {@code tempShowZones} arrive on the EDT, and a
+ *       it.  {@code openZones} (and on 2.0.14 {@code tempShowZones}) arrive on the EDT, and a
  *       value-returning method that parks the EDT stalls every prompt in the
  *       game with no error at all.</li>
  *   <li><b>R3</b> -- no thread we create may be named {@code Game*}, because

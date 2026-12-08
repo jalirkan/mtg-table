@@ -75,9 +75,11 @@ import java.util.Collection;
  *       this.</li>
  *   <li>D22's stamp: {@link Facts#genNow} equals {@link Facts#genAtArrival},
  *       the generation read when the act arrived.  Every {@code stop()} moves
- *       the generation first ({@code onStop} &rarr; {@code clearActionableCards}
- *       &rarr; {@code clearWeaklySelectable} is one of our {@code engineInput}
- *       calls), so an act whose input was stopped or re-rendered while it
+ *       the generation first (on Forge 2.0.16 {@code stop()} calls
+ *       {@code setSelection} before {@code countDown}; on 2.0.14 it was
+ *       {@code onStop} &rarr; {@code clearActionableCards} &rarr;
+ *       {@code clearWeaklySelectable}; each is one of our {@code engineInput}
+ *       calls, D553), so an act whose input was stopped or re-rendered while it
  *       queued for the EDT is applied to nothing.</li>
  *   <li>{@link Facts#manaActivating} is false: {@code InputPayMana.onOk} and
  *       {@code activateManaAbility} set {@code locked} on the EDT and then hand

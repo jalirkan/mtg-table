@@ -475,8 +475,8 @@ public final class RecordMatch {
      * {@link #handleGameEvents} is the snapshot hook -- and the <b>only</b>
      * method here that does anything.
      *
-     * <p>The other 36 members of {@code IGuiGame} that {@code AbstractGuiGame}
-     * leaves abstract are safe no-op / null / identity defaults that log
+     * <p>The other members of {@code IGuiGame} that {@code AbstractGuiGame}
+     * leaves abstract (26 on Forge 2.0.16, 36 on 2.0.14; D553) are safe no-op / null / identity defaults that log
      * {@code UNIMPL <name>} to stderr once per name.  They must never throw: a
      * game that degrades is debuggable, a game that dead-ends is not, and the
      * UNIMPL list is the M2/M5 worklist (the M5 exit criterion is ten games
