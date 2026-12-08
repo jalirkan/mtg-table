@@ -80,6 +80,10 @@ check_member forge.game.card.CardView 'isToken()'
 check_member forge.game.player.PlayerView 'getLibrary()'
 check_member 'forge.localinstance.properties.ForgePreferences$FPref' 'UI_SELECT_FROM_CARD_DISPLAYS'
 check_member 'forge.localinstance.properties.ForgePreferences$FPref' 'LOAD_CARD_SCRIPTS_LAZILY'
+# D553: Bootstrap turns both off in memory (2.0.14's mana undo and no replay files).
+check_member 'forge.localinstance.properties.ForgePreferences$FPref' 'UI_UNDO_MODE'
+check_member 'forge.localinstance.properties.ForgePreferences$FPref' 'UI_RECORD_REPLAYS'
+check_member forge.game.zone.MagicStack 'public final boolean undo()'
 check_member forge.localinstance.properties.AbstractPreferences 'setPref(T, java.lang.String)'
 # The four event kinds added by amendment P4 (report 06 section 5.3).
 for c in forge.game.event.GameEventScry \

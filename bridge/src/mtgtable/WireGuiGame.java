@@ -1658,7 +1658,7 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
             return false;
         }
         final InputQueue q = h.getInputQueue();
-        if (q == null || q.getInput() != null || !h.canUndoLastAction()) {
+        if (q == null || q.getInput() != null || !manaUndoAvailable(h)) {
             return false;                      // parked (or about to be), or nothing to undo: not the window
         }
         final int depth = undoDepth();
@@ -2700,12 +2700,52 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         int depth = 0;
         final PlayerControllerHuman h = humanController();
         if (h != null) {
-            can = h.canUndoLastAction();
+            can = manaUndoAvailable(h);
         }
         if (hosted != null && hosted.getGame() != null && hosted.getGame().getStack() != null) {
             depth = hosted.getGame().getStack().getUndoStackSize();
         }
         return new JsonOut().obj().n("can", can).n("depth", depth).end().done();
+    }
+
+    /**
+     * <b>D553: 2.0.14's mana-ability undo, kept.</b>  Forge 2.0.16 replaced
+     * {@code PlayerControllerHuman.canUndoLastAction} / {@code tryUndoLastAction}
+     * -- "the seat holds priority and owns {@code MagicStack}'s undo stack", then
+     * {@code MagicStack.undo()} -- with a whole-game snapshot undo
+     * ({@code UndoManager}), which {@link Bootstrap} switches off
+     * ({@code UI_UNDO_MODE = Off}).  {@code MagicStack} still records every
+     * undoable mana ability ({@code recordUndoableActions}) and still has the
+     * public {@code canUndo(Player)} and {@code undo()}, but nothing in 2.0.16
+     * calls {@code undo()} (javap over the jar).  So these two are 2.0.14's two
+     * methods, line for line, against the same engine objects: {@code undo.can}
+     * and {@code act: undo} mean exactly what protocol amendment M35 says.
+     * Game-thread read here (the snapshot); the act's write is on the EDT under
+     * D136's guard, as 2.0.14's was.
+     */
+    static boolean manaUndoAvailable(final PlayerControllerHuman h) {
+        final forge.game.Game g = h.getGame();
+        final Player me = h.getPlayer();
+        if (g == null || me == null || g.getStack() == null || !g.getStack().canUndo(me)) {
+            return false;
+        }
+        final Player priority = g.getPhaseHandler().getPriorityPlayer();
+        return priority != null && priority == me;
+    }
+
+    /** D553: 2.0.14's {@code PlayerControllerHuman.tryUndoLastAction}, see {@link #manaUndoAvailable}. */
+    static boolean manaUndo(final PlayerControllerHuman h) {
+        if (!manaUndoAvailable(h)) {
+            return false;
+        }
+        if (h.getGame().getStack().undo()) {
+            final Input current = h.getInputQueue().getInput();
+            if (current instanceof InputPassPriority) {
+                current.showMessageInitial();  // the prompt shows the untapped source again
+            }
+            return true;
+        }
+        return false;
     }
 
     /** Our seat's controller as the concrete type, for the two members not on the interface. */
@@ -4101,7 +4141,10 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
             if (notNow("undo", c, genAtArrival, undosNotNow)) {
                 return;
             }
-            c.undoLastAction();                // self-gated on canUndoLastAction (PCH:2698)
+            if (c instanceof PlayerControllerHuman) {
+                // D553: 2.0.14's tryUndoLastAction, self-gated on its canUndoLastAction
+                manaUndo((PlayerControllerHuman) c);
+            }
             undosApplied.incrementAndGet();
             refreshState();
             break;

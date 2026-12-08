@@ -141,6 +141,16 @@ public final class Bootstrap {
 
         // Decision D13.  Immediately after initialize, before the first game.
         prefs.setPref(FPref.UI_SELECT_FROM_CARD_DISPLAYS, "false");
+        // Decision D553: Forge 2.0.16's whole-game snapshot undo is off.  It is
+        // on by default ("Free") and turns every priority prompt into a
+        // checkpoint; the board keeps 2.0.14's mana-ability undo, which the
+        // bridge drives through MagicStack itself (WireGuiGame.manaUndo*).
+        // PlayerControllerHuman reads this pref at every priority prompt.
+        prefs.setPref(FPref.UI_UNDO_MODE, ForgeConstants.UNDO_MODE_OFF);
+        // Decision D553: no replay files.  Forge 2.0.16 records every game with
+        // one human seat to the profile's replays/ folder through a second,
+        // network-style serialiser; 2.0.14 recorded nothing.
+        prefs.setPref(FPref.UI_RECORD_REPLAYS, "false");
         // NEVER prefs.save() -- that writes var/forge/forge.preferences and
         // turns a per-process decision into a persistent edit.
 
@@ -149,6 +159,10 @@ public final class Bootstrap {
             System.out.println("pref UI_SELECT_FROM_CARD_DISPLAYS = "
                     + prefs.getPref(FPref.UI_SELECT_FROM_CARD_DISPLAYS)
                     + "   (D13: library/graveyard choices must arrive as an ask, not as a board click)");
+            System.out.println("pref UI_UNDO_MODE                 = "
+                    + prefs.getPref(FPref.UI_UNDO_MODE) + "   (D553: Forge's whole-game undo off; mana undo is the bridge's)");
+            System.out.println("pref UI_RECORD_REPLAYS            = "
+                    + prefs.getPref(FPref.UI_RECORD_REPLAYS) + "   (D553: no replay files)");
             System.out.println("pref LOAD_CARD_SCRIPTS_LAZILY     = "
                     + prefs.getPref(FPref.LOAD_CARD_SCRIPTS_LAZILY) + "   (asserted false)");
             System.out.println("pref ALLOW_CUSTOM_CARDS...        = "
