@@ -68,8 +68,11 @@ reference to "10d" stayed correct when they were added): lint
 → **2b**, the lint's self-test (`tools/lint-bridge-selftest.sh`, **D180**: every
 rule the lint declares fires on a planted snippet, and a rule with no case
 fails; about a second) → **2c**, the public check (`tools/public-check.sh`, **D516**: no
-tracked text file names a home folder, the owner's home-folder name, a personal mail address or this
-machine's host name, but the three paths its ALLOW list names with their reasons, and its selftest
+tracked text file names a home-folder path (Linux or macOS) or a personal mail address, on every machine, nor
+the running machine's own home-folder name or host name unless its `ORDINARY` list holds them (CI's account,
+`runner`, a word of this repository; **D557**) -- so the owner's names are guarded here, on the owner's PC, and
+CI is the weaker guard for them -- but the three paths its ALLOW list names with their reasons (exempt from the
+shapes, never from the machine's names), and its selftest
 catches each planted; well under a second, and the build does not wait for it) → **2d**, the engine pin's installer (`tools/get-forge-selftest.sh`, **D556**: `tools/get-forge.sh` over a fake engine in `var/`, HOME a scratch home, the URL `file://` — the install, `--check`, the wrong hashes, the refusals under `~/forge`, `~/.forge` and outside `var/`, the hard-linked copy; a few seconds, no engine, no network, and the build does not wait for it either) → build → `Smoke` → a fresh `RecordMatch` into `var/` → **step 6, the value-level
 drift check** (`tools/wire-drift.mjs` against `fixtures/games/g1.jsonl`: the same
 non-state frames, event stream, phase walk and final board, every board cut at a
@@ -283,11 +286,15 @@ never `daily-snapshots` (D109, D110), every byte checked against the pin — run
 rule 9: `config.json` names the engine). The installed engine (jar, `res/`, `.verified`) is
 cached in the Actions cache under a key naming the version and both digests — never in git,
 never as an artifact; `res/` comes with it because `bridge/build.sh`'s `get-forge.sh
---if-pinned` wants a verified install, not because a self-test reads it. `make-forge-home.sh`
-is not run: none of the eight self-tests boots an engine or reads `res/` (measured:
+--if-pinned` wants a verified install, not because a self-test reads it. The build needs no
+`make-forge-home.sh`: none of the eight self-tests boots an engine or reads `res/` (measured:
 `OverRaceSelfTest` and `ActGuardSelfTest` pass over an empty Forge home with no profile and
-write nothing outside `var/`); **a self-test that starts needing a Forge home fails CI first**, and
-then the job runs `make-forge-home.sh`, whose `res/` is derived from the jar's directory. Everything that plays — Smoke, the recordings,
+write nothing outside `var/`); **a self-test that starts needing a Forge home fails CI first**.
+The job runs `make-forge-home.sh` after the build, for the web tests that read Forge's card
+scripts (D557): every importer of `web/test/engine-scripts.ts` skips in the `web` job, which
+has no engine, and runs here under Node 24 with `MTGTABLE_REQUIRE_ENGINE=1`, where a missing
+engine fails instead; the gate's step 13 sets the same variable, and
+`web/test/engine-tests-ci.test.ts` holds the list and both settings. Everything that plays — Smoke, the recordings,
 the drift check against them, 6b, 7–9e, step 10's servers, 12c and every check
 over what they produce — and `tools/arena-bench.mjs` stay local. **A green CI run
 is a subset of a green gate, never a substitute: `check-all.sh` is still what you

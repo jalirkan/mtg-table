@@ -247,20 +247,8 @@ test('workshop: the Doom Legion is listed second, and a search for it finds all 
   assert.ok(entries.some((e) => e.group === 'token' && e.name === 'Doombot'));
 });
 
-test('workshop: the engine facts are the engine’s card scripts, read again wherever the engine’s resources are', async (t) => {
-  const { openForgeScripts } = await import('../../tools/forge-scripts.ts');
-  const scripts = openForgeScripts(fileURLToPath(new URL('../../forge-home/res/cardsfolder/cardsfolder.zip', import.meta.url)));
-  if (scripts === null) {
-    t.skip('no forge-home/res (run ./tools/make-forge-home.sh): the engine half is checked where the engine is');
-    return;
-  }
-  const committed = CATALOG as unknown as { engine: string[]; cards: Record<string, CardFacts> };
-  for (const name of committed.engine) {
-    const script = scripts.scriptOf(name);
-    assert.ok(script !== null, `${name}: no script in ${scripts.path}`);
-    assert.deepEqual(factsFromScript(script), committed.cards[name], `${name}: catalog.json's engine facts are not the script's — run node tools/build-workshop-catalog.ts`);
-  }
-});
+// 'the engine facts are the engine's card scripts' is web/test/workshop-engine.test.ts (D557): it needs the engine's
+// res/ and none of this file's React imports, so CI's bridge job, which installs the engine, can run it alone.
 
 test('workshop: the list holds every deck card, the tokens, the archetypes and both concealed shapes', () => {
   const keys = new Set(ENTRIES.map((e) => e.key));

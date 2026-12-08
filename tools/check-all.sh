@@ -2509,6 +2509,12 @@ s13_skipped() {
 # what lies there.  Export it before the gate to run them (the variable passes
 # through to npm test).  This line says which it was, so a green gate cannot
 # hide that they were skipped (the relief window's verifier, round 2).
+#
+# MTGTABLE_REQUIRE_ENGINE=1 (D557): the web tests that read Forge's card scripts
+# (every importer of web/test/engine-scripts.ts) skip where no engine is
+# installed -- CI's web job -- and FAIL here instead, because the gate installs
+# the pinned engine before its first job and reads forge-home/res/ai/ itself:
+# a skip on this PC would hide a run nothing else here makes.
 relief_python_note() {
   if [ -n "${MTG_TABLE_LIKENESS:-}" ] && [ -x "${MTG_TABLE_LIKENESS}/venv/bin/python" ]; then
     printf '(relief: the three Python-step tests RUN -- MTG_TABLE_LIKENESS=%s)\n' "$MTG_TABLE_LIKENESS"
@@ -2521,7 +2527,7 @@ s13_web() {
   relief_python_note
   [ -d web/node_modules ] || die "web/node_modules is missing -- run (cd web && npm install)"
   (cd web && npm run build) || die "npm run build"
-  (cd web && MTGTABLE_WS_LOGS="${WS_LOGS:-}" npm test) || die "npm test"
+  (cd web && MTGTABLE_REQUIRE_ENGINE=1 MTGTABLE_WS_LOGS="${WS_LOGS:-}" npm test) || die "npm test"
 }
 s13_build() {
   hdr 13 "web -- npm run build && npm test (includes the arena's six headless suites)"
@@ -2535,7 +2541,7 @@ s13_render() {
 s13_node() {
   [ -d web/node_modules ] || die "web/node_modules is missing -- run (cd web && npm install)"
   relief_python_note
-  (cd web && MTGTABLE_WS_LOGS="${WS_LOGS:-}" npm run test:node) || die "npm test (node --test)"
+  (cd web && MTGTABLE_REQUIRE_ENGINE=1 MTGTABLE_WS_LOGS="${WS_LOGS:-}" npm run test:node) || die "npm test (node --test)"
 }
 
 # ===========================================================================

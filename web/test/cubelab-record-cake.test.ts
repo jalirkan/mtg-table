@@ -6,8 +6,10 @@
  *
  *  - LAB_DATA_DIR: a var/ path re-rooted for writes and (when there) reads, everything else untouched,
  *    unset meaning exactly what it meant before, a missing drive refused; and a real lab job (`decks`,
- *    which needs no engine) run with the setting writes under it and nothing under the var/ folders it
- *    re-roots (with a planted file and a run with the drive unset as the controls that the check sees);
+ *    which runs no engine but reads its card scripts) run with the setting writes under it and nothing under
+ *    the var/ folders it re-roots (with a planted file and a run with the drive unset as the controls that the
+ *    check sees) -- skipped without the pinned engine's scripts (CI's web job), required with them (CI's
+ *    bridge job and the gate; D557, ./engine-scripts.ts);
  *  - census-play --record: the match line's blocks for rows and full, plan.json refusing a folder of
  *    another mode (an old plan reads as `none`), the game row picking up rows / leak check / frames /
  *    ledger, the size statistics;
@@ -38,6 +40,8 @@ import { planExtension, recordBlocks, rowOf, rowsKeyOf, sizeStats, type PlannedG
 import { checkRowsDir, checkRowsText, collectRows, rowBytesByGame, tokenIds, TOKEN, visibleIds, type RowsCheck } from '../../tools/cubelab/rowscheck.ts';
 import { censusReplayCommand, compareFrames, compareGames, framesFace, gameLines, replayOutRefusal } from '../../tools/cubelab/censusreplay.ts';
 import type { MatchResult } from '../../tools/cubelab/engine.ts';
+import { defaultScriptsZip } from '../../tools/cubelab/deckcensus.ts';
+import { engineSkip } from './engine-scripts.ts';
 
 const REPO = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
 
@@ -98,8 +102,11 @@ function labWriteSince(marker: string, outRel: string): string {
 const decksJob = (rel: string, env: NodeJS.ProcessEnv) => spawnSync(process.execPath,
   [join(REPO, 'tools/cubelab/cli.ts'), 'decks', '--band', 'pauper', '--count', '4', '--seed', '7', '--out', rel],
   { cwd: REPO, encoding: 'utf8', env, timeout: 120_000 });
+// `decks` reads the card scripts beside the pinned jar (defaultScriptsZip), and only there.
+const decksScripts = ((): string | null => { try { return defaultScriptsZip(REPO); } catch { return null; } })();
+const decksSkip = engineSkip(decksScripts !== null && existsSync(decksScripts), 'LAB_DATA_DIR\'s lab job (`decks` reads the engine\'s card scripts)');
 
-test('LAB_DATA_DIR: a lab job writes under it and nowhere it re-roots under the repo\'s var/', async (t) => {
+test('LAB_DATA_DIR: a lab job writes under it and nowhere it re-roots under the repo\'s var/', { skip: decksSkip }, async (t) => {
   mkdirSync(join(REPO, 'var'), { recursive: true });   // so `find` below looks at a real folder, never a missing one
   const root = mkdtempSync(join(tmpdir(), 'labdata-job-'));
   const marker = join(root, '.t0');
