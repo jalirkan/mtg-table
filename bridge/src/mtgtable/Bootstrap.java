@@ -153,6 +153,14 @@ public final class Bootstrap {
         // NEVER prefs.save() -- that writes var/forge/forge.preferences and
         // turns a per-process decision into a persistent edit.
 
+        // Read back, in every process, beside the LOAD_CARD_SCRIPTS_LAZILY
+        // assertion above: a setPref that stopped taking (a renamed constant, a
+        // value Forge normalises) must fail the boot, not show up as a
+        // checkpoint prompt or a replay file games later (D13, D553).
+        expectPref(prefs, FPref.UI_SELECT_FROM_CARD_DISPLAYS, "false", "D13");
+        expectPref(prefs, FPref.UI_UNDO_MODE, ForgeConstants.UNDO_MODE_OFF, "D553");
+        expectPref(prefs, FPref.UI_RECORD_REPLAYS, "false", "D553");
+
         if (verbose) {
             System.out.println("FModel.initialize took " + initMs + " ms");
             System.out.println("pref UI_SELECT_FROM_CARD_DISPLAYS = "
@@ -171,6 +179,16 @@ public final class Bootstrap {
                     + " (" + customCardCount() + " file(s); D554: none)");
         }
         return initMs;
+    }
+
+    /** One of the bootstrap's in-memory prefs, read back after it was set. */
+    private static void expectPref(final ForgePreferences prefs, final FPref pref, final String want,
+                                   final String decision) {
+        final String got = prefs.getPref(pref);
+        if (!want.equals(got)) {
+            throw new IllegalStateException("FPref." + pref + " is \"" + got + "\" after the bootstrap set it, "
+                    + "expected \"" + want + "\" (decision " + decision + ")");
+        }
     }
 
     // ==================================================================

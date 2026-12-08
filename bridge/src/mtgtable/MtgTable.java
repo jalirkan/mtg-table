@@ -38,6 +38,7 @@ import forge.game.GameRules;
 import forge.game.GameType;
 import forge.game.player.Player;
 import forge.game.player.PlayerView;
+import forge.localinstance.properties.ForgeConstants;
 import forge.game.player.RegisteredPlayer;
 import forge.gamemodes.match.HostedMatch;
 import forge.item.PaperCard;
@@ -553,10 +554,25 @@ public final class MtgTable {
         }
         System.out.println("engine crash   = " + (gui.engineFailure() == null ? "none"
                 : EngineCrash.describe(gui.engineFailure())));
+        // D553: Forge 2.0.16 records every game with one human seat -- this
+        // process's every game -- to the profile's replays/ folder unless
+        // UI_RECORD_REPLAYS is false.  The bootstrap sets it and reads it back;
+        // this is the effect, after the games: nothing there.  A file is a
+        // finding (some process recorded a replay), so remove it only once the
+        // cause is known.
+        final File replays = new File(ForgeConstants.USER_REPLAYS_DIR);
+        final String[] replayFiles = replays.isDirectory() ? replays.list() : new String[0];
+        final int replayCount = replayFiles == null ? 0 : replayFiles.length;
+        System.out.println("replay files   = " + replayCount + " under " + replays
+                + " (D553: UI_RECORD_REPLAYS is false; must be 0)");
         System.out.println("game wall time = " + gameMs + " ms");
         System.out.println("total wall     = " + ms(t0) + " ms");
         if (!finished) {
             throw new IllegalStateException("the game did not reach `over`");
+        }
+        if (replayCount > 0) {
+            throw new IllegalStateException(replayCount + " file(s) under " + replays
+                    + " -- Forge recorded a replay although the bootstrap set UI_RECORD_REPLAYS false (D553)");
         }
         if (run.failure != null) {
             throw new IllegalStateException(run.failure);
