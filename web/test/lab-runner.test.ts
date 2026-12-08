@@ -50,9 +50,9 @@ import { blockSha, DEFAULT_CONFIG, GIT_GATE_EVERY_MS, GIT_GATE_MAX_MS, PREPARE_R
 import { answer, originAllowed, serveStatus, type StatusSource } from '../../tools/runner/serve.ts';
 import { formatStatus, headerNeed, parseStatus, reservationOf, schedule, widthOf, type Holding, type MachineBudget, type Status } from '../../tools/runner/schedule.ts';
 import { alertText } from '../../tools/runner/statusjson.ts';
-import { budget, sizeWorkers, sliceUnit, systemdRunArgs, unitName, type UnitSpec } from '../../tools/runner/sizing.ts';
+import { budget, DEFAULT_BUDGET, sizeWorkers, sliceUnit, systemdRunArgs, unitName, type UnitSpec } from '../../tools/runner/sizing.ts';
 import { clearBudgetFile, modeCores, readBudgetFile, resolveBudget, writeBudgetFile } from '../../tools/runner/budget.ts';
-import { memoryStatAnonGb } from '../../tools/runner/sys.ts';
+import { memoryStatAnonGb, realSys } from '../../tools/runner/sys.ts';
 import { idleReasonOf, isoLocal, LIVE_MAX, liveOf, PUBLIC_TEXT, REASONS, sanitise, type RunningJob, type StatusDoc } from '../../tools/runner/statusjson.ts';
 import { sanitiseLadder } from '../../tools/runner/ladder.ts';
 import { cardName, sanitiseWarehouse } from '../../tools/runner/warehouse.ts';
@@ -3194,16 +3194,21 @@ test('D521: tools/runner.sh budget sets and shows; --mem-gb is refused (exit 2) 
   o = cli('--mem-gb', '3');
   assert.equal(o.status, 2);
   assert.match(o.stderr, /under 4 GB/);
-  // The daemon's needs.json: J197 runs holding 10 GB, J196 waits needing 12.
-  fs.writeFileSync(path.join(dir, 'needs.json'), JSON.stringify({ at: 'x', running: { J197: 10 }, waiting: { J196: 12 } }));
-  o = cli('--mem-gb', '11');
+  // The daemon's needs.json: J197 runs holding 10 GB, J196 waits needing 12 -- on a machine whose lab has 12 GB for
+  // heavy jobs.  The CLI reads THIS machine's memory, and GitHub's runner (16 GB) has 6.3, where --mem-gb 11 is refused
+  // as above the lab before the needs are read (D557); so the needs scale down to the machine, as integers.
+  const heavy = budget(realSys().machine(), DEFAULT_BUDGET).heavyGb;
+  const waits = Math.min(12, Math.floor(heavy));
+  assert.ok(waits - 1 >= 4, `this machine's lab has ${heavy} GB for heavy jobs: too little to test a cap between 4 GB and a waiting job's need`);
+  fs.writeFileSync(path.join(dir, 'needs.json'), JSON.stringify({ at: 'x', running: { J197: waits - 2 }, waiting: { J196: waits } }));
+  o = cli('--mem-gb', String(waits - 1));
   assert.equal(o.status, 2);
-  assert.match(o.stderr, /below what J196 waits and needs 12 GB/);
+  assert.match(o.stderr, new RegExp(`below what J196 waits and needs ${waits} GB`));
   assert.equal(readBudgetFile(dir)?.memGb, null, 'nothing written');
-  o = cli('whole', '--mem-gb', '12');
+  o = cli('whole', '--mem-gb', String(waits));
   assert.equal(o.status, 0, o.stderr);
-  assert.deepEqual([readBudgetFile(dir)?.mode, readBudgetFile(dir)?.memGb], ['whole', 12]);
-  assert.match(o.stdout, /^memory: 12 GB for heavy jobs \(budget\.json caps it/m);
+  assert.deepEqual([readBudgetFile(dir)?.mode, readBudgetFile(dir)?.memGb], ['whole', waits]);
+  assert.match(o.stdout, new RegExp(`^memory: ${waits} GB for heavy jobs \\(budget\\.json caps it`, 'm'));
   assert.match(cli('default').stdout, /budget\.json removed/);
   assert.equal(readBudgetFile(dir), null);
   assert.notEqual(cli('everything').status, 0, 'an unknown mode is refused');
