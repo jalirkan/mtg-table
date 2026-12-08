@@ -22,7 +22,13 @@
 #                                 no tracked file names a home folder, this
 #                                 machine's host name or a personal address, and
 #                                 its selftest's plants each caught (D516; well
-#                                 under a second, no engine)
+#                                 under a second, no engine).  Then 2d:
+#                                 tools/get-forge-selftest.sh -- the engine pin's
+#                                 installer over a fake engine in var/: the
+#                                 download, idempotence, --check, the wrong
+#                                 hashes, the refusals under ~/forge and outside
+#                                 var/, the hard-linked copy (D556; a few
+#                                 seconds, no engine, no network)
 #   3. bridge/build.sh            javac + the six self-tests (build.sh re-runs 2b and 2)
 #   4. mtgtable.Smoke             boots the engine, proves the prefs and the card overlay
 #   5. mtgtable.RecordMatch       a FRESH recording into var/, not a committed fixture
@@ -290,10 +296,10 @@
 # (every dependency passed) in a fixed priority order whenever fewer than
 # GATE_JOBS are running.  The order constraints are dependencies, not luck:
 #
-#   - check-forge, lint (with 2b, the lint's self-test, and 2c, the public
-#     check, beside it) and build (steps 1-3) run first and alone -- every job
-#     but 2c depends on them (2c needs no build, and the build does not wait
-#     for it);
+#   - check-forge, lint (with 2b, the lint's self-test, 2c, the public check,
+#     and 2d, the engine pin's installer, beside it) and build (steps 1-3) run
+#     first and alone -- every job but 2c and 2d depends on them (they need no
+#     build, and the build does not wait for them);
 #   - step 6 depends on step 5 (it compares RecordMatch's fresh recording);
 #     6b's comparison on both of 6b's recordings; 9c's report on its fourteen
 #     rows;
@@ -561,6 +567,18 @@ s02c_public() {
   printf '\n=== 2c. public-check.sh -- no tracked file names a home folder, this machine or a personal address (D516) ===\n'
   ./tools/public-check.sh || die "public-check.sh (a tracked file names a home folder, this machine or a personal address: write ~/ or \$HOME, or reword; D516)"
   ./tools/public-check.sh --selftest || die "public-check.sh --selftest (a planted home path, name, address or host name was not caught; D516)"
+}
+
+# 2d. D556: the engine pin's installer.  tools/get-forge-selftest.sh packs a
+#     tiny fake engine under var/get-forge-selftest/ and runs the real
+#     tools/get-forge.sh over it with HOME pointed at a scratch home: the
+#     download (a file:// URL), idempotence, --check, a wrong archive or jar
+#     sha256, a wrong manifest, no IGuiGame, the refusals (~/forge, ~/.forge,
+#     outside var/), a hard-linked copy from --from and from another worktree, a
+#     plain copy, --if-pinned.  No engine, no network; a few seconds.
+s02d_getforge() {
+  printf '\n=== 2d. get-forge-selftest.sh -- the engine pin installs, verifies and refuses as it says (D556) ===\n'
+  ./tools/get-forge-selftest.sh || die "get-forge-selftest.sh (tools/get-forge.sh did not install, verify or refuse as its header says; D556)"
 }
 
 s03_build() {
@@ -2515,6 +2533,7 @@ job 01-forge      1  both     s01_forge
 job 02-lint       2  both     s02_lint          "01-forge"
 job 02b-lintself  2  both     s02b_lintself     "01-forge"
 job 02c-public    2  both     s02c_public       "01-forge"
+job 02d-getforge  2  both     s02d_getforge     "01-forge"
 job 03-build      3  both     s03_build         "02-lint 02b-lintself"
 job 04-smoke      4  both     s04_smoke         "$PRE"
 job 05-record     5  both     s05_record        "$PRE"

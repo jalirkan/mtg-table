@@ -463,6 +463,8 @@ def code_version() -> dict[str, Any]:
             jar = json.load(f).get("forgeJar")
         if isinstance(jar, str) and jar.startswith("~/"):   # D516: config.json's leading ~/ only
             jar = os.path.join(os.path.expanduser("~"), jar[2:])
+        elif isinstance(jar, str) and jar and not os.path.isabs(jar):   # D556: else relative to the repo root (config.json's folder)
+            jar = os.path.abspath(jar)
     out["forgeJarSha256"] = _sha_file(jar)
     return out
 

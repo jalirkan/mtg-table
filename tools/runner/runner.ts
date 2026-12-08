@@ -993,7 +993,18 @@ export class Runner {
         `if git rev-parse -q --verify ${q(`origin/${ref}^{commit}`)} >/dev/null; then sha=$(git rev-parse ${q(`origin/${ref}^{commit}`)}); else sha=$(git rev-parse --verify ${q(`${ref}^{commit}`)}); fi`,
         `git checkout --quiet --force --detach "$sha"`,
         `echo "lab: ${repo} at $sha"`);
-      if (repo === 'mtg-table') lines.push('[ -e forge-home/res ] || ./tools/make-forge-home.sh', './bridge/build.sh');
+      if (repo === 'mtg-table') {
+        lines.push(
+          // D556: the engine config.json pins, installed under var/forge-engine/<version>/ (lane 1's var/, which every
+          // other lane links to) before anything reads it: a copy from Justin's checkout when it has a verified one
+          // (hard links, the same disk), else the pinned URL.  A no-op once verified, and while config.json names
+          // ~/forge/...; a commit from before D556 has no get-forge.sh and skips it.
+          `if [ -x tools/get-forge.sh ]; then ./tools/get-forge.sh --if-pinned${home ? ` --from ${q(home)}` : ''}; fi`,
+          // forge-home/res must be the res/ beside the jar THIS commit's config.json names: once one commit ran on one
+          // engine, a commit on the other must not boot its jar over the first one's card scripts (D556).
+          '{ [ -e forge-home/res ] && [ "$(readlink -f forge-home/res)" = "$(. tools/config.sh && readlink -f "$(dirname "$FORGE_JAR")/res")" ]; } || ./tools/make-forge-home.sh',
+          './bridge/build.sh');
+      }
       if (repo === 'ForgeCoach') lines.push(`want=$(sha1sum package-lock.json | cut -c1-40); if [ "$(cat node_modules/.lab-lock 2>/dev/null)" != "$want" ]; then npm ci; echo "$want" > node_modules/.lab-lock; fi`);
     }
     return lines.join('\n');
