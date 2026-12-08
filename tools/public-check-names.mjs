@@ -12,9 +12,9 @@
 //
 // How a name is found.  Every tracked text file is lower-cased and cut into words -- runs of [a-z0-9] joined by '.',
 // '_' or '-' -- and every contiguous run of up to MAX_PARTS of a word's parts, with its own separators, is hashed and
-// looked up: so `/home/<name>/x`, `-home-<name>-code-x` (a scratchpad folder), `<name>.local` and `<host>-ssh` are all
-// found, the way a path, a host or an address spells a name.  A name glued to other letters (`x<name>y`) is not; the
-// shapes the shell half keeps (`/home/`, `@gmail.`) do not depend on this.
+// looked up: so a home path's `<name>/x`, `-home-<name>-code-x` (a scratchpad folder), `<name>.local` and `<host>-ssh`
+// are all found, the way a path, a host or an address spells a name.  A name glued to other letters (`x<name>y`) is
+// not; the fixed shapes the shell half greps for (a home-folder path, a mail domain) do not depend on this.
 //
 //   node tools/public-check-names.mjs check <repo> <names.txt> [<excluded path prefix>...]
 //        every hit as file:line:text (symlink targets as path:symlink:target); exit 1 on a hit, 0 when clean
