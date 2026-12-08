@@ -94,7 +94,7 @@ had not run on CI since the census file first failed.
 
 **Verification.** A scratch imitation of CI under `$TMPDIR`: fresh `git clone`s of the branch (and of `main` for
 the before), no `var/`, no `bridge/out`, no `forge-home/res`, run under `env -i` with `HOME` a scratch folder named
-`runner`, `USER=runner`, `LOGNAME=runner`, `CI=true`, and a `hostname` on `PATH` printing `runnervm3ublj`. How
+`runner`, `USER=runner`, `LOGNAME=runner`, `CI=true`, and a `hostname` on `PATH` printing a GitHub-shaped host name (the check then bans that name too, and it caught this line when it spelled it). How
 close: the same Node 24 major (24.20.0 here, 24.22 there), Python 3.12.3, this PC's JRE where CI has Temurin's JDK,
 `web/node_modules` copied from another checkout built from the same `package-lock.json` (no `npm ci`: no
 registry), the engine hard-linked from this checkout's verified install (CI's cache hit; no download), numpy 2.5.3
