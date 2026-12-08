@@ -20,7 +20,9 @@
 # tools/forge-engine.json, reviewed like code.
 #
 # Usage (from the repo root, hard rule 9):
-#   ./tools/get-forge.sh                 install the pinned engine (a no-op when it is verified)
+#   ./tools/get-forge.sh                 install the pinned engine (a no-op when it is verified:
+#                                        the jar's sha256, no symlink, res/'s file count -- about
+#                                        0.2 s on every build; res/'s contents are --check's)
 #   ./tools/get-forge.sh --check         verify what is there; change nothing; exit 1 if it is not the pin
 #   ./tools/get-forge.sh --if-pinned     do it only when the jar in use is config.json's and config.json
 #                                        names the pinned engine (bridge/build.sh, make-forge-home.sh,
@@ -105,6 +107,7 @@ ASSET="${URL##*/}"
 # outside this repo").  A lane of the lab runner whose var/ is a link to lane 1's
 # resolves through that link, which is why var/ is resolved first.
 VAR_REAL="$(realpath -m -- "$REPO_ROOT/var")"
+REPO_REAL="$(realpath -m -- "$REPO_ROOT")"
 ENGINE_ROOT="$REPO_ROOT/var/forge-engine"
 DEST="$ENGINE_ROOT/$VERSION"
 PART="$ENGINE_ROOT/$VERSION.part"
@@ -126,6 +129,16 @@ guard() {   # guard <path> <what it must resolve to>
     fi
   done
   case "$VAR_REAL" in /|"$(realpath -m -- "$HOME")") fail "refusing $1: var/ resolves to $VAR_REAL";; esac
+  # Only under a checkout of this repository: this one's own var/, or -- a lab
+  # runner lane, whose var/ is a link to lane 1's (docs/guides/lab-runner.md,
+  # *Lanes*) -- the var/ of another checkout of it, i.e. a directory named var
+  # whose parent holds .git and this script.  A linked worktree has its own var/.
+  if ! under "$VAR_REAL" "$REPO_REAL"; then
+    local owner="${VAR_REAL%/var}"
+    if [ "$owner/var" != "$VAR_REAL" ] || [ ! -e "$owner/.git" ] || [ ! -f "$owner/tools/get-forge.sh" ]; then
+      fail "refusing $1: var/ resolves to $VAR_REAL, which is neither inside this checkout ($REPO_REAL) nor another checkout's var/"
+    fi
+  fi
 }
 guard "$ENGINE_ROOT"         "$VAR_REAL/forge-engine"
 guard "$DEST"                "$VAR_REAL/forge-engine/$VERSION"
@@ -155,6 +168,10 @@ manifest_version() {
 # content read), and enough to see a truncated copy or a file gone or added.
 res_digest() { (cd "$1/res" && find . -type f -printf '%s %P\n' | LC_ALL=C sort) | sha256sum | cut -d' ' -f1; }
 res_count() { find "$1/res" -type f | wc -l | tr -d ' '; }
+# has_link <dir>: a symlink anywhere in the tree.  An engine holds none (the
+# release archive has none, and extraction refuses one); a link could point a
+# reader of res/ anywhere on the machine, and res_digest's `-type f` never sees one.
+has_link() { [ -n "$(find "$1" -type l -print -quit 2>/dev/null)" ]; }
 verified_get() { sed -n "s/^$2=//p" "$1/.verified" | head -n 1; }
 
 # jar_ok <dir>: the jar's bytes, sha256, the IGuiGame class and the manifest.
@@ -170,6 +187,7 @@ jar_ok() {
 }
 # tree_ok <dir>: jar_ok, and build.txt, LICENSE.txt and res/ are there.
 tree_ok() {
+  if has_link "$1"; then echo "it holds a symlink ($(find "$1" -type l -print -quit))"; return 1; fi
   jar_ok "$1" || return 1
   [ -d "$1/res" ] || { echo "no res/"; return 1; }
   [ -f "$1/LICENSE.txt" ] || { echo "no LICENSE.txt"; return 1; }
@@ -178,8 +196,12 @@ tree_ok() {
     echo "build.txt says $(tr -d '\r\n' < "$1/build.txt"), the pin says $BUILD_TXT"; return 1
   fi
 }
-# verified_ok <dir>: .verified is there and names this pin, and the jar is the pin's.
-# Quick (one sha256 of the jar): the idempotent path and the source check.
+# verified_ok <dir>: .verified is there and names this pin, the jar is the pin's,
+# no symlink is in the tree, and res/ holds as many files as were verified.  Quick
+# (one sha256 of the jar and two directory walks, about 0.2 s): it is the path every
+# build takes, and the check a source checkout must pass.  It trusts .verified for
+# res/'s contents -- a file changed in place at the same count is --check's to find
+# (res/'s listing of sizes and paths against .verified's digest).
 verified_ok() {
   [ -f "$1/.verified" ] || { echo "no .verified"; return 1; }
   [ "$(verified_get "$1" version)" = "$VERSION" ] && [ "$(verified_get "$1" jarSha256)" = "$JAR_SHA" ] \
@@ -187,6 +209,9 @@ verified_ok() {
   [ -f "$1/$JAR_NAME" ] || { echo "no $JAR_NAME"; return 1; }
   [ "$(sha "$1/$JAR_NAME")" = "$JAR_SHA" ] || { echo "$JAR_NAME's sha256 is not the pin's"; return 1; }
   [ -d "$1/res" ] || { echo "no res/"; return 1; }
+  if has_link "$1"; then echo "it holds a symlink ($(find "$1" -type l -print -quit))"; return 1; fi
+  [ "$(res_count "$1")" = "$(verified_get "$1" resFiles)" ] \
+    || { echo "res/ holds $(res_count "$1") files, $(verified_get "$1" resFiles) were verified"; return 1; }
 }
 # full_ok <dir>: everything --check promises -- verified_ok, tree_ok, and res/'s
 # listing is the one .verified recorded.
@@ -305,6 +330,7 @@ for c in "${candidates[@]+"${candidates[@]}"}"; do
   skip=""
   for f in "${FORBIDDEN[@]}"; do if under "$src" "$f"; then skip="it lies under $f"; fi; done
   if [ -z "$skip" ]; then skip="$(verified_ok "$src")" || true; fi
+  if [ -z "$skip" ] && has_link "$src"; then skip="it holds a symlink"; fi
   if [ -z "$skip" ] && [ -z "$(verified_get "$src" resDigest)" ]; then skip="its .verified records no res/ digest"; fi
   if [ -z "$skip" ]; then
     mkdir -p -- "$PART"

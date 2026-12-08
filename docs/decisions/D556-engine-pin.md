@@ -79,7 +79,7 @@ pass on it (`FORGE_JAR=` run, 2026-12-07).
    `make-forge-home.sh` whenever `forge-home/res` is not this commit's jar's `res/` (it was `[ -e forge-home/res ]
    ||`, once per clone) — so a job at a pre-switch commit after a post-switch one gets its own engine's card
    scripts back too.
-7. **Gate step 2d and CI.** `tools/get-forge-selftest.sh` (eighteen cases over a fake engine packed in
+7. **Gate step 2d and CI.** `tools/get-forge-selftest.sh` (twenty-two cases since the review, over a fake engine packed in
    `var/get-forge-selftest/`, `HOME` a scratch home, the URL `file://`, git held inside the scratch folder; about
    four seconds) is gate job `02d-getforge` (depends on `01-forge` like 2c; the gate is 63 jobs, 47 serially) and
    a step of CI's `bridge` job. CI's half of the switch is `docs/research/patches/engine-pin-ci-2.0.16.patch`:

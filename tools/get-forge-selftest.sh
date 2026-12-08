@@ -24,7 +24,11 @@
 # copy from --from by hard links (same inode), from another worktree found by
 # `git worktree list`, by a plain copy (--no-hardlink: another inode), a source
 # whose jar is not the pin's skipped, --if-pinned doing nothing when config.json
-# names another jar or FORGE_JAR overrides it, and a stale .part replaced.
+# names another jar or FORGE_JAR overrides it, a stale .part replaced; and from
+# the review: a source holding a symlink never copied, an installed tree holding
+# one failing --check and replaced, a deleted res/ file noticed by the quick
+# path, a var/ linked outside any checkout refused and a lab lane's var/ (a link
+# to another checkout's) accepted.
 #
 # Usage:  ./tools/get-forge-selftest.sh        # about two seconds; exit 1 on the first failure
 set -euo pipefail
@@ -233,6 +237,37 @@ ok "--if-pinned: nothing when config.json names another jar or FORGE_JAR overrid
 T="$(mkrepo stale)"; mkdir -p "$T/var/forge-engine/$V.part/junk"
 [ "$(run "$T" --no-download --from "$A")" = 0 ] && no_part "$T" && [ ! -e "$T/var/forge-engine/$V/junk" ] || bad "a stale .part was not replaced"
 ok "a .part left by an interrupted run is removed, never moved into place"
+
+mkdir -p "$S/outside-target"
+LK="$S/linked-src"; mkdir -p "$LK/var/forge-engine"; cp -a "$A/var/forge-engine/$V" "$LK/var/forge-engine/"
+chmod u+w "$LK/var/forge-engine/$V/res"; ln -s "$S/outside-target" "$LK/var/forge-engine/$V/res/evil"
+LT="$(mkrepo link-taker)"
+[ "$(run "$LT" --no-download --from "$LK")" = 1 ] || bad "a source holding a symlink was taken"
+grep -q "not taking $LK/var/forge-engine/$V: it holds a symlink" "$S/last.log" || bad "a source holding a symlink: the reason"
+[ ! -e "$LT/var/forge-engine/$V" ] || bad "a source holding a symlink left an install"
+ok "a source checkout whose engine holds a symlink is never copied, even with a valid .verified"
+
+IL="$(mkrepo installed-link)"
+[ "$(run "$IL" --no-download --from "$A")" = 0 ] || bad "the install for the planted-link case"
+chmod u+w "$IL/var/forge-engine/$V/res"; ln -s "$S/outside-target" "$IL/var/forge-engine/$V/res/evil"
+[ "$(run "$IL" --check)" = 1 ] && grep -q 'holds a symlink' "$S/last.log" || bad "--check passed an installed tree holding a symlink"
+[ "$(run "$IL" --no-download --from "$A")" = 0 ] && grep -q 'not the verified pin' "$S/last.log" \
+  && [ ! -L "$IL/var/forge-engine/$V/res/evil" ] || bad "the quick path kept an installed tree holding a symlink"
+ok "an installed tree with a planted symlink fails --check, and the next run replaces it"
+
+DL="$(mkrepo deleted)"
+[ "$(run "$DL" --no-download --from "$A")" = 0 ] || bad "the install for the deleted-file case"
+chmod u+w "$DL/var/forge-engine/$V/res/cardsfolder"; rm -f "$DL/var/forge-engine/$V/res/cardsfolder/b.txt"
+[ "$(run "$DL" --no-download --from "$A")" = 0 ] && grep -q 'not the verified pin (res/ holds 2 files, 3 were verified)' "$S/last.log" \
+  || bad "the quick path called a tree with a res/ file deleted verified"
+ok "the quick path counts res/: a deleted file is noticed and the tree replaced"
+
+OV="$(mkrepo outside-var)"; mkdir -p "$S/not-a-checkout/var"; ln -s "$S/not-a-checkout/var" "$OV/var"
+[ "$(run "$OV" --no-download --from "$A")" = 1 ] && grep -q 'neither inside this checkout' "$S/last.log" \
+  && [ -z "$(ls -A "$S/not-a-checkout/var")" ] || bad "a var/ linked to a directory outside any checkout was written"
+LN="$(mkrepo lane2)"; ln -s "$A/var" "$LN/var"
+[ "$(run "$LN" --no-download)" = 0 ] && grep -q 'already verified' "$S/last.log" || bad "a lab lane's var/, a link to another checkout's, was refused"
+ok "var/ may resolve only inside this checkout or to another checkout's var/ (a lab lane): an outside directory is refused"
 
 # The fixtures are scratch: give them back (read-only files need no chmod for rm -f).
 rm -rf "$S"
