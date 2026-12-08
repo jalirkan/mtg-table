@@ -43,9 +43,10 @@ checks and carry J193's seeds; a later night edits their constants, as it edits 
 
 ## Make one spine on your machine
 
-This needs what the rest of the repository needs: Forge 2.0.14 (the jar the root `CLAUDE.md` pins by sha256), a
-Java 21 runtime, Node 24, Python 3 and the repository at any commit since D515. It plays J193's s07, a legacy pair
-with a Forge map, at J193's settings, with four workers.
+This needs what the rest of the repository needs: the pinned Forge (`tools/forge-engine.json`; `./tools/get-forge.sh`
+installs it), a Java 21 runtime, Node 24, Python 3 and the repository at any commit since D515. It plays J193's s07, a
+legacy pair with a Forge map, at J193's settings, with four workers. J193 ran on Forge 2.0.14; on 2.0.16 the same seed
+deals a different game (D553), so the spine you make is a new one, not J193's.
 
 ```bash
 ./tools/make-forge-home.sh && ./tools/check-forge.sh && ./bridge/build.sh

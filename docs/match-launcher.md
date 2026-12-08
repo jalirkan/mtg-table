@@ -65,7 +65,7 @@ ordinary **Play vs Forge** calls when `engine` is `"idle"`, then it connects to
 - **none** (or only whitespace): the last setup exactly, as before D381;
 - **`{"aiProfile": "Cautious"}`**: the last setup, but the AI plays that
   profile — one of the engine's `.ai` files (`Default`, `Cautious`,
-  `Reckless`, `Experimental`), any case, checked exactly as `/match`'s
+  `Reckless`, `Experimental`, and on Forge 2.0.16 `Hard` and `Hardest`), any case, checked exactly as `/match`'s
   `aiProfile`. It replaces the setup's profile and **stays the last setup's**:
   a later wake with no body plays it again, until a `POST /match` or another
   profile replaces it. No deck is named, sent or revealed: the AI's list stays
