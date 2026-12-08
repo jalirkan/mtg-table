@@ -1173,7 +1173,7 @@ s09e_match() {
     || { tail -5 var/check-all-match-bad.log >&2; die "--ai-profile NoSuchProfile failed without naming the engine's six profiles (2.0.16's res/ai/, D553)"; }
   ! grep -q 'FModel.initialize took' var/check-all-match-bad.log \
     || die "--ai-profile NoSuchProfile was only refused AFTER the engine booted"
-  echo "OK: --ai-profile NoSuchProfile refused before FModel.initialize, naming the four profiles"
+  echo "OK: --ai-profile NoSuchProfile refused before FModel.initialize, naming the engine's six profiles"
 }
 
 # ---------------------------------------------------------------------------
