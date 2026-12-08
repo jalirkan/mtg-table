@@ -15,7 +15,7 @@
 //                            omega-seed-pool.tsv's columns (evolve's --pool reads it) plus five of its
 //                            own: printed colours, what a land makes, and the lab's games, pooled
 //                            shrunk win rate and cubes from ForgeCoach's metas.  Support and AI flags
-//                            are the engine's own facts (CubeLab.java facts), so a card Forge 2.0.14
+//                            are the engine's own facts (CubeLab.java facts), so a card the pinned engine
 //                            lacks is listed, marked `no`, and never drawn.
 //   <out>/hits-180.md        the greatest hits BY LAB RATING: among supported cards with at least
 //                            --min-games lab games across the metas, the best games-weighted shrunk
@@ -298,7 +298,7 @@ export async function libraryCandidates(repo: string, f: Map<string, string[]>, 
     `mtg-table cubes/library/library-pool.tsv: the whole library as an evolve seed pool. Written ${date} by tools/cubelab.sh library-candidates`,
     `(tools/cubelab/library-candidates.ts) from ${prov}; do not edit by hand, run it again.`,
     `Sources (the union, one row a card by Forge's name): ${srcLine}.`,
-    `${counts.cards} cards: ${counts.supported} in Forge 2.0.14 and supported, ${counts.unsupported} not (forge_supported = no: never drawn, never added by evolve).`,
+    `${counts.cards} cards: ${counts.supported} in the pinned Forge engine and supported, ${counts.unsupported} not (forge_supported = no: never drawn, never added by evolve).`,
     `colour_identity, type, mana_value, forge_supported, forge_ai_flag (All = AI:RemoveDeck:All, Random = AI:RemoveDeck:Random), colors (printed)`,
     `and produces (what a land makes or fetches, as the lab's producesOf reads it) are the engine's facts (CubeLab.java facts).`,
     `theme_tags: omega-seed-pool.tsv's where it lists the card, else the Synergy Cube v2's tags, else empty.`,

@@ -311,7 +311,7 @@ export function censusText(inp: CensusInputs): { text: string; rows: CensusRow[]
     ...POWERED.map((g) => `POWERED, ${g.group} (${g.names.length}): ${g.names.join('; ')}.`),
     `Restricted in Vintage but printed at common, so banded by rarity: ${RESTRICTED_AT_COMMON.join('; ')}.`,
     `${rows.length} cards: ${BANDS.map(by).join('; ')}.`,
-    `Supported by Forge 2.0.14 (drawable unless a basic land): ${BANDS.map((b) => `${b} ${sup(b)}`).join(', ')}; ${count((r) => r.labWr !== null)} cards have ${MIN_LAB_GAMES}+ lab games.`,
+    `Supported by the pinned Forge engine (drawable unless a basic land): ${BANDS.map((b) => `${b} ${sup(b)}`).join(', ')}; ${count((r) => r.labWr !== null)} cards have ${MIN_LAB_GAMES}+ lab games.`,
   ];
   return { text: censusTsv(rows, comments), rows, unmatchedMeta };
 }

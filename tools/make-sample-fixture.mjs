@@ -49,7 +49,7 @@
 //     node tools/make-sample-fixture.mjs fixtures/synthetic/sample-handwritten.jsonl
 import { writeFileSync } from 'node:fs';
 
-const JAR_SHA = '3c0a7c385b9207e593fe149255e00d1cd7e556809f138568d07e3828b78e5dd9';
+const JAR_SHA = '16b954c64eeb8444e99b109d91ec9c57ca394a0a07041b01b83b268e92d81a75';   // the pinned Forge 2.0.16 (tools/forge-engine.json, D556)
 const DECK_SHA = '477275b16285f7a5e5a98a51a1dfbe0e515ec4276e204092820823ab551df2f2';
 const T0 = Date.UTC(2026, 8, 11, 20, 14, 3);
 
@@ -218,7 +218,7 @@ const libWebUp = card({ id: 109, name: 'Web Up', manaCost: '{2}{W}',
 const header = {
   v: 1, kind: 'session', gameId: 'sample-handwritten',
   startedAt: '2026-09-11T20:14:03Z', seed: 42,
-  forgeVersion: '2.0.14', forgeJarSha256: JAR_SHA, seat: 0,
+  forgeVersion: '2.0.16-SNAPSHOT-11.11', forgeJarSha256: JAR_SHA, seat: 0,
   // section 8.1: which client played this seat. Absent from an AI-vs-AI
   // recording, which has no transport; this file stands in for the M3 browser
   // session, so it carries the key the engine recordings cannot.
@@ -253,7 +253,7 @@ const helloOk = f(1, 0, 's2c', 'hello_ok', {
   // the one place every shape is written out by hand -- and a `--games 1`
   // session carries NEITHER key, which is why no engine fixture has them.
   gameNumber: 1, gameCount: 3,
-  forgeVersion: '2.0.14', forgeJarSha256: JAR_SHA, unsupportedCards: [],
+  forgeVersion: '2.0.16-SNAPSHOT-11.11', forgeJarSha256: JAR_SHA, unsupportedCards: [],
   players: [
     { id: 0, name: 'Pacho', isAi: false },
     { id: 1, name: 'Opponent', isAi: true },
