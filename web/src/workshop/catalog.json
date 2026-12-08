@@ -1207,6 +1207,14 @@
       "token": false,
       "setCode": "PLST"
     },
+    "Ajani's Anguish": {
+      "types": "Enchantment",
+      "manaCost": "{X}{R}",
+      "power": null,
+      "toughness": null,
+      "token": false,
+      "setCode": null
+    },
     "Ant-Man's Air Force": {
       "types": "Creature - Insect",
       "manaCost": "{1}{U}",
@@ -1395,6 +1403,14 @@
       "setCode": "MSH",
       "keywords": []
     },
+    "Chandra's Emberling": {
+      "types": "Creature - Gremlin Elemental",
+      "manaCost": "{2}{R}",
+      "power": "2",
+      "toughness": "2",
+      "token": false,
+      "setCode": null
+    },
     "Clue Token": {
       "types": "Artifact - Clue",
       "manaCost": null,
@@ -1515,6 +1531,14 @@
       "setCode": "MSC",
       "keywords": []
     },
+    "Eardrum Rattler": {
+      "types": "Creature - Human Bard",
+      "manaCost": "{1}{R}",
+      "power": "2",
+      "toughness": "2",
+      "token": false,
+      "setCode": null
+    },
     "Fixer, Techno Terror": {
       "types": "Legendary Creature - Human Artificer Villain",
       "manaCost": "{1}{B}",
@@ -1543,6 +1567,14 @@
         "ENCHANT"
       ]
     },
+    "Fulminous Forte": {
+      "types": "Instant",
+      "manaCost": "{2}{R}",
+      "power": null,
+      "toughness": null,
+      "token": false,
+      "setCode": null
+    },
     "Future Sight": {
       "types": "Enchantment",
       "manaCost": "{2}{U}{U}{U}",
@@ -1559,6 +1591,14 @@
       "token": false,
       "setCode": "MSC",
       "keywords": []
+    },
+    "Gallia, the Merrymaker": {
+      "types": "Legendary Creature - Satyr",
+      "manaCost": "{1}{R}",
+      "power": "2",
+      "toughness": "1",
+      "token": false,
+      "setCode": null
     },
     "Gamma Grotesque": {
       "types": "Creature - Gamma Horror Villain",
@@ -1588,6 +1628,14 @@
       "setCode": "MSH",
       "keywords": []
     },
+    "Ghalta the Immovable": {
+      "types": "Legendary Creature - Elder Dinosaur",
+      "manaCost": "{8}{W}",
+      "power": "0",
+      "toughness": "7",
+      "token": false,
+      "setCode": null
+    },
     "Giant Growth": {
       "types": "Instant",
       "manaCost": "{G}",
@@ -1607,6 +1655,14 @@
         "FLASH",
         "FLYING"
       ]
+    },
+    "Graft Surgeon": {
+      "types": "Creature - Human Cleric",
+      "manaCost": "{2}{W}",
+      "power": "2",
+      "toughness": "2",
+      "token": false,
+      "setCode": null
     },
     "Gray Ogre": {
       "types": "Creature - Ogre",
@@ -1692,6 +1748,14 @@
         "VIGILANCE"
       ]
     },
+    "Hexhaven Battalion": {
+      "types": "Sorcery",
+      "manaCost": "{4}{W}{W}",
+      "power": null,
+      "toughness": null,
+      "token": false,
+      "setCode": null
+    },
     "Hidden Lair": {
       "types": "Land",
       "manaCost": null,
@@ -1768,6 +1832,14 @@
       "token": false,
       "setCode": "TRK"
     },
+    "Jiang Yanggu, Alone": {
+      "types": "Legendary Creature - Human Berserker",
+      "manaCost": "{4}{R}",
+      "power": "4",
+      "toughness": "4",
+      "token": false,
+      "setCode": null
+    },
     "Kang the Conqueror": {
       "types": "Legendary Creature - Human Villain",
       "manaCost": "{2}{U}{U}",
@@ -1808,6 +1880,14 @@
         "TRAMPLE"
       ]
     },
+    "Koth, the Geomancer": {
+      "types": "Legendary Creature - Human Warrior",
+      "manaCost": "{2}{R}",
+      "power": "3",
+      "toughness": "2",
+      "token": false,
+      "setCode": null
+    },
     "Lightning Bolt": {
       "types": "Instant",
       "manaCost": "{R}",
@@ -1845,6 +1925,14 @@
         "FLYING"
       ]
     },
+    "Mabel, Valley Hero": {
+      "types": "Legendary Creature - Mouse Soldier",
+      "manaCost": "{1}{R}{W}",
+      "power": "1",
+      "toughness": "2",
+      "token": false,
+      "setCode": null
+    },
     "Madame Hydra, Reanimated": {
       "types": "Legendary Creature - Human Horror Villain",
       "manaCost": "{3}{B}",
@@ -1863,6 +1951,14 @@
       "toughness": null,
       "token": false,
       "setCode": "SPG"
+    },
+    "Medic's Kitesail": {
+      "types": "Artifact - Equipment",
+      "manaCost": "{2}",
+      "power": null,
+      "toughness": null,
+      "token": false,
+      "setCode": null
     },
     "Mind Stone": {
       "types": "Artifact",
@@ -1921,6 +2017,14 @@
       "token": false,
       "setCode": "MSC",
       "keywords": []
+    },
+    "No Admittance": {
+      "types": "Sorcery",
+      "manaCost": "{1}{R}",
+      "power": null,
+      "toughness": null,
+      "token": false,
+      "setCode": null
     },
     "Okoye, Dora Milaje Leader": {
       "types": "Legendary Creature - Human Warrior Hero",
@@ -1990,6 +2094,14 @@
       "toughness": null,
       "token": false,
       "setCode": "MSH"
+    },
+    "Pyre Rhymer": {
+      "types": "Creature - Elemental Sorcerer",
+      "manaCost": "{1}{R}{R}",
+      "power": "3",
+      "toughness": "3",
+      "token": false,
+      "setCode": null
     },
     "Quake, Agent of S.H.I.E.L.D.": {
       "types": "Legendary Creature - Inhuman Spy Hero",
@@ -2079,6 +2191,14 @@
       "token": false,
       "setCode": "MSC"
     },
+    "Room of Refuge": {
+      "types": "Land",
+      "manaCost": null,
+      "power": null,
+      "toughness": null,
+      "token": false,
+      "setCode": null
+    },
     "Rootbound Crag": {
       "types": "Land",
       "manaCost": null,
@@ -2112,6 +2232,14 @@
       "token": false,
       "setCode": null
     },
+    "Samut, Hazoret's Champion": {
+      "types": "Legendary Creature - Human Warrior Cleric",
+      "manaCost": "{1}{R}",
+      "power": "2",
+      "toughness": "2",
+      "token": false,
+      "setCode": null
+    },
     "Saproling Token": {
       "types": "Creature - Saproling",
       "manaCost": null,
@@ -2119,6 +2247,14 @@
       "toughness": "1",
       "token": true,
       "setCode": "MMA"
+    },
+    "Shatterwing Pegasus": {
+      "types": "Creature - Pegasus",
+      "manaCost": "{2}{W}",
+      "power": "2",
+      "toughness": "3",
+      "token": false,
+      "setCode": null
     },
     "She-Hulk, Attorney-at-Law": {
       "types": "Legendary Creature - Gamma Advisor Hero",
@@ -2229,6 +2365,14 @@
       "token": false,
       "setCode": "MSH"
     },
+    "Surgical Precision": {
+      "types": "Sorcery",
+      "manaCost": "{1}{W}",
+      "power": null,
+      "toughness": null,
+      "token": false,
+      "setCode": null
+    },
     "Swamp": {
       "types": "Basic Land - Swamp",
       "manaCost": null,
@@ -2264,6 +2408,14 @@
       "token": false,
       "setCode": "MSC",
       "keywords": []
+    },
+    "Thalia, the Survivor": {
+      "types": "Legendary Creature - Human Soldier",
+      "manaCost": "{3}{W}",
+      "power": "3",
+      "toughness": "4",
+      "token": false,
+      "setCode": null
     },
     "Thallid": {
       "types": "Creature - Fungus",
@@ -2454,6 +2606,14 @@
         "FLYING"
       ]
     },
+    "Way of the Pyromancer": {
+      "types": "Legendary Enchantment",
+      "manaCost": "{1}{R}",
+      "power": null,
+      "toughness": null,
+      "token": false,
+      "setCode": null
+    },
     "Web Up": {
       "types": "Enchantment",
       "manaCost": "{2}{W}",
@@ -2461,6 +2621,14 @@
       "toughness": null,
       "token": false,
       "setCode": "MSH"
+    },
+    "Whiplash Wordsmith": {
+      "types": "Creature - Vampire Sorcerer",
+      "manaCost": "{3}{BR}",
+      "power": "3",
+      "toughness": "3",
+      "token": false,
+      "setCode": null
     },
     "Whiplash, Vengeful Engineer": {
       "types": "Legendary Creature - Human Artificer Villain",
@@ -2527,6 +2695,14 @@
       "token": false,
       "setCode": null
     },
+    "Wrath of the Bloodmane": {
+      "types": "Instant",
+      "manaCost": "{2}{R}",
+      "power": null,
+      "toughness": null,
+      "token": false,
+      "setCode": null
+    },
     "Yellowjacket, Heartless Marauder": {
       "types": "Legendary Creature - Human Rogue Villain",
       "manaCost": "{1}{B}",
@@ -2537,6 +2713,22 @@
       "keywords": [
         "FLYING"
       ]
+    },
+    "Yoshimaru, Beloved Companion": {
+      "types": "Legendary Creature - Dog",
+      "manaCost": "{2}{W}",
+      "power": "2",
+      "toughness": "2",
+      "token": false,
+      "setCode": null
+    },
+    "Your Fate Ends Here": {
+      "types": "Instant",
+      "manaCost": "{2}{W}",
+      "power": null,
+      "toughness": null,
+      "token": false,
+      "setCode": null
     }
   },
   "tokens": [
@@ -2569,55 +2761,54 @@
       "recordings": 1
     }
   ],
-  "missing": [
-    "Ajani's Anguish",
-    "Chandra's Emberling",
-    "Eardrum Rattler",
-    "Fulminous Forte",
-    "Gallia, the Merrymaker",
-    "Ghalta the Immovable",
-    "Graft Surgeon",
-    "Hexhaven Battalion",
-    "Jiang Yanggu, Alone",
-    "Koth, the Geomancer",
-    "Mabel, Valley Hero",
-    "Medic's Kitesail",
-    "No Admittance",
-    "Pyre Rhymer",
-    "Room of Refuge",
-    "Samut, Hazoret's Champion",
-    "Shatterwing Pegasus",
-    "Surgical Precision",
-    "Thalia, the Survivor",
-    "Way of the Pyromancer",
-    "Whiplash Wordsmith",
-    "Wrath of the Bloodmane",
-    "Yoshimaru, Beloved Companion",
-    "Your Fate Ends Here"
-  ],
+  "missing": [],
   "engine": [
+    "Ajani's Anguish",
     "Austere Command",
     "Avengers: Under Siege",
     "Bone Splinters",
     "Careful Study",
     "Carrion Feeder",
+    "Chandra's Emberling",
+    "Eardrum Rattler",
+    "Fulminous Forte",
+    "Gallia, the Merrymaker",
+    "Ghalta the Immovable",
     "Giant Growth",
+    "Graft Surgeon",
     "Gray Ogre",
     "Greed",
+    "Hexhaven Battalion",
     "Hidden Lair",
     "Into the Void",
+    "Jiang Yanggu, Alone",
+    "Koth, the Geomancer",
     "Lightning Bolt",
+    "Mabel, Valley Hero",
+    "Medic's Kitesail",
     "Mind Stone",
+    "No Admittance",
     "Prized Unicorn",
+    "Pyre Rhymer",
     "Rancor",
     "Razorgrass Screen",
+    "Room of Refuge",
     "Sakura-Tribe Elder",
+    "Samut, Hazoret's Champion",
+    "Shatterwing Pegasus",
+    "Surgical Precision",
+    "Thalia, the Survivor",
     "Tiger Shark, Abyssal Hunter",
     "Titania, Proud Pummeler",
+    "Way of the Pyromancer",
+    "Whiplash Wordsmith",
     "Whiplash, Vengeful Engineer",
     "Wild Mongrel",
     "Woodwork Prodigy",
-    "Woodwraith Strangler"
+    "Woodwraith Strangler",
+    "Wrath of the Bloodmane",
+    "Yoshimaru, Beloved Companion",
+    "Your Fate Ends Here"
   ],
   "threeD": {
     "A.I.M. Bot": "figure",
@@ -2652,7 +2843,7 @@
     "Careful Study": null,
     "Carrion Feeder": "figure",
     "Castle Doom": null,
-    "Chandra's Emberling": null,
+    "Chandra's Emberling": "figure",
     "Clue Token": null,
     "Common Crook": "figure",
     "Crossbones, Malicious Mercenary": "figure",
@@ -2666,21 +2857,21 @@
     "Doombot": "figure",
     "Dora Milaje Elite": "figure",
     "Dragonskull Summit": null,
-    "Eardrum Rattler": null,
+    "Eardrum Rattler": "figure",
     "Fixer, Techno Terror": "figure",
     "Forest": null,
     "Frozen in Ice": null,
     "Fulminous Forte": null,
     "Future Sight": null,
     "Gallant Citizen": "figure",
-    "Gallia, the Merrymaker": null,
+    "Gallia, the Merrymaker": "figure",
     "Gamma Grotesque": "figure",
     "Garruk's Companion": "figure",
     "Gathering Place": null,
-    "Ghalta the Immovable": null,
+    "Ghalta the Immovable": "figure",
     "Giant Growth": null,
     "Giant-Sized Flying Ant": "figure",
-    "Graft Surgeon": null,
+    "Graft Surgeon": "figure",
     "Gray Ogre": "figure",
     "Greed": null,
     "HULK SMASH!": null,
@@ -2699,17 +2890,17 @@
     "Hulkling, Burgeoning Bruiser": "figure",
     "Into the Void": null,
     "Island": "cues",
-    "Jiang Yanggu, Alone": null,
+    "Jiang Yanggu, Alone": "figure",
     "Kang the Conqueror": "figure",
     "Kang, Temporal Tyrant": "figure",
     "Klaw, Sonic Subjugator": "figure",
     "Knight of Wundagore": "figure",
-    "Koth, the Geomancer": null,
+    "Koth, the Geomancer": "figure",
     "Lightning Bolt": null,
     "Loki, God of Mischief": "figure",
     "Los Diablos Missile Base": null,
     "MACH-1, Swooping Scoundrel": "figure",
-    "Mabel, Valley Hero": null,
+    "Mabel, Valley Hero": "figure",
     "Madame Hydra, Reanimated": "figure",
     "Manamorphose": null,
     "Medic's Kitesail": null,
@@ -2728,7 +2919,7 @@
     "Plains": "cues",
     "Prized Unicorn": "figure",
     "Pym Particles": "cues",
-    "Pyre Rhymer": null,
+    "Pyre Rhymer": "figure",
     "Quake, Agent of S.H.I.E.L.D.": "figure",
     "Quantum Reduction": "cues",
     "Radioactive Man": "figure",
@@ -2744,9 +2935,9 @@
     "S.H.I.E.L.D. Helicarrier": "figure",
     "S.H.I.E.L.D. Spy Kit": "cues",
     "Sakura-Tribe Elder": "figure",
-    "Samut, Hazoret's Champion": null,
+    "Samut, Hazoret's Champion": "figure",
     "Saproling Token": "figure",
-    "Shatterwing Pegasus": null,
+    "Shatterwing Pegasus": "figure",
     "She-Hulk, Attorney-at-Law": "figure",
     "She-Hulk, Jade Defender": "figure",
     "Shock": null,
@@ -2763,7 +2954,7 @@
     "Swords to Plowshares": null,
     "T'Chaka, Venerable King": "figure",
     "T'Challa, the Black Panther": "figure",
-    "Thalia, the Survivor": null,
+    "Thalia, the Survivor": "figure",
     "Thallid": "figure",
     "The Masters of Evil": "figure",
     "Thriving Heath": "cues",
@@ -2786,7 +2977,7 @@
     "Wasp, Shrinking Savior": "figure",
     "Way of the Pyromancer": null,
     "Web Up": "cues",
-    "Whiplash Wordsmith": null,
+    "Whiplash Wordsmith": "figure",
     "Whiplash, Vengeful Engineer": "figure",
     "Whirlwind, Killer Cyclone": "figure",
     "White Widow, Yelena Belova": "figure",
@@ -2796,7 +2987,7 @@
     "Woodwraith Strangler": "figure",
     "Wrath of the Bloodmane": null,
     "Yellowjacket, Heartless Marauder": "figure",
-    "Yoshimaru, Beloved Companion": null,
+    "Yoshimaru, Beloved Companion": "figure",
     "Your Fate Ends Here": null
   }
 }
