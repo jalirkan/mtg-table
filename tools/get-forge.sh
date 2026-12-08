@@ -68,7 +68,7 @@ while [ $# -gt 0 ]; do
 done
 if [ -n "${MTGTABLE_ENGINE_FROM:-}" ]; then
   IFS=: read -r -a _env_from <<< "$MTGTABLE_ENGINE_FROM"
-  for d in "${_env_from[@]}"; do [ -n "$d" ] && FROM+=("$d"); done
+  for d in "${_env_from[@]}"; do if [ -n "$d" ]; then FROM+=("$d"); fi; done
 fi
 
 fail() { echo "get-forge: FAILED -- $*" >&2; exit 1; }
@@ -110,7 +110,7 @@ DEST="$ENGINE_ROOT/$VERSION"
 PART="$ENGINE_ROOT/$VERSION.part"
 FORBIDDEN=("$HOME/forge" "$HOME/.forge")
 _pw_home="$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f6 || true)"
-[ -n "$_pw_home" ] && FORBIDDEN+=("$_pw_home/forge" "$_pw_home/.forge")
+if [ -n "$_pw_home" ]; then FORBIDDEN+=("$_pw_home/forge" "$_pw_home/.forge"); fi
 under() {   # under <path> <root>: the resolved path is the root or inside it
   local p r
   p="$(realpath -m -- "$1")"; r="$(realpath -m -- "$2")"
@@ -273,7 +273,7 @@ extract() {
   names="$(cd "$PART" && find . -mindepth 1 -maxdepth 1 -printf '%P\n' | LC_ALL=C sort | tr '\n' ' ')"
   [ "$names" = "$(printf '%s\n' LICENSE.txt build.txt "$JAR_NAME" res | LC_ALL=C sort | tr '\n' ' ')" ] \
     || fail "the archive's members are not the four expected: $names"
-  find "$PART" -type l -print -quit | grep -q . && fail "the archive holds a symlink; refusing it"
+  if [ -n "$(find "$PART" -type l -print -quit)" ]; then fail "the archive holds a symlink; refusing it"; fi
   find "$PART" -type f -exec chmod a-w {} +    # read-only, so a hard-linked copy elsewhere cannot be edited through this one
   finish "$2"
 }
@@ -296,7 +296,7 @@ fi
 # b. A verified copy in another checkout.
 candidates=()
 for d in "${FROM[@]+"${FROM[@]}"}"; do candidates+=("$d"); done
-while IFS= read -r wt; do [ -n "$wt" ] && candidates+=("$wt"); done \
+while IFS= read -r wt; do if [ -n "$wt" ]; then candidates+=("$wt"); fi; done \
   < <(git -C "$REPO_ROOT" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
 for c in "${candidates[@]+"${candidates[@]}"}"; do
   src="$c/var/forge-engine/$VERSION"

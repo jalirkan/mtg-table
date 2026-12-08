@@ -17,7 +17,8 @@
 # .verified, no .part left), idempotence, --check (passes, fails on a changed
 # res/ file, changes nothing either way), a changed jar replaced, an archive
 # already in var/forge-engine/ (used, and left there), a wrong archive hash, a
-# wrong jar hash, a wrong manifest, a jar without IGuiGame, --no-download with
+# wrong jar hash, a wrong manifest, a jar without IGuiGame, an archive holding a
+# symlink, --no-download with
 # no source, the refusals (var/forge-engine a link into ~/forge, var/ a link
 # into ~/.forge, var/forge-engine/<version> a link outside var/), a verified
 # copy from --from by hard links (same inode), from another worktree found by
@@ -166,6 +167,13 @@ NC="$(mkrepo noclass "" "$(pin_json "$S/dl-noclass/fake-$V.tar.bz2" "$S/dl-nocla
 [ "$(run "$NC")" = 1 ] || bad "a jar without IGuiGame passed"
 grep -q 'carries no forge.gui.interfaces.IGuiGame' "$S/last.log" || bad "a jar without IGuiGame: the reason"
 ok "a jar that does not carry forge.gui.interfaces.IGuiGame fails, even with the pin's hashes"
+
+mkdir -p "$S/dl-link"; cp -a "$S/dl/build" "$S/dl-link/"; ln -s "$S/elsewhere-target" "$S/dl-link/build/res/cardsfolder/link.txt"
+tar -c -j -f "$S/dl-link/fake-$V.tar.bz2" -C "$S/dl-link/build" "$JAR" res build.txt LICENSE.txt
+SL="$(mkrepo symlink "" "$(pin_json "$S/dl-link/fake-$V.tar.bz2" "$S/dl-link/build/$JAR")")"
+[ "$(run "$SL")" = 1 ] || bad "an archive holding a symlink passed"
+grep -q 'holds a symlink' "$S/last.log" && [ ! -e "$SL/var/forge-engine/$V" ] && no_part "$SL" || bad "an archive holding a symlink: the reason, or files left"
+ok "an archive that holds a symlink is refused, even with the pin's hashes, and leaves nothing"
 
 O="$(mkrepo offline)"
 [ "$(run "$O" --no-download)" = 1 ] || bad "--no-download with no source passed"
