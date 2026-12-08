@@ -20,7 +20,7 @@
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -35,32 +35,46 @@ function jobText(name: string, text = WORKFLOW): string {
 }
 const code = (job: string): string => job.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
 
-/** web/test/*.test.ts files that import ./engine-scripts.ts, as repo-relative paths. */
+/** Does this source import engine-scripts.ts (from any folder, either quote, with or without .ts)? */
+function importsEngine(text: string): boolean {
+  return /(?:from|import)\s*\(?\s*['"](?:\.{1,2}\/)+(?:[^'"]*\/)?engine-scripts(?:\.ts)?['"]/.test(text);
+}
+
+/** The .test.ts files under web/test/ (subfolders too) that import engine-scripts.ts, as repo-relative paths. */
 function importers(): string[] {
-  const dir = join(REPO, 'web/test');
-  return readdirSync(dir).filter((f) => f.endsWith('.test.ts'))
-    .filter((f) => /from '\.\/engine-scripts\.ts'/.test(readFileSync(join(dir, f), 'utf8')))
-    .map((f) => `web/test/${f}`).sort();
+  const root = join(REPO, 'web/test');
+  const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith('.test.ts') ? [join(dir, e.name)] : []);
+  const self = fileURLToPath(import.meta.url);   // this file plants import lines as controls
+  return walk(root).filter((f) => f !== self && importsEngine(readFileSync(f, 'utf8'))).map((f) => relative(REPO, f)).sort();
 }
 
 /** What is wrong with a bridge job's engine step, for these importers: [] when nothing. */
 function engineStepProblems(job: string, want: string[]): string[] {
   const c = code(job);
-  const steps = c.split(/^ {6}- /m);
-  const engine = steps.filter((s) => /MTGTABLE_REQUIRE_ENGINE:\s*"1"/.test(s));
-  if (engine.length !== 1) return [`${engine.length} steps set MTGTABLE_REQUIRE_ENGINE: "1" (want exactly one)`];
-  const step = engine[0] as string;
-  const run = /run:\s*node --test ([^\n]+)/.exec(step);
-  if (!run) return ['the engine step does not run `node --test <files>`'];
-  const listed = (run[1] as string).trim().split(/\s+/).sort();
+  const [header = '', ...rest] = c.split(/^ {4}steps:\n/m);
+  const steps = rest.join('').split(/^ {6}- /m);
   const problems: string[] = [];
+  if (/^ {4}(if|continue-on-error):/m.test(header)) problems.push('the bridge job has a job-level if: or continue-on-error:');
+  const tests = steps.filter((s) => /run:\s*node --test\b/.test(s));
+  if (tests.length !== 1) return [...problems, `${tests.length} steps run node --test (want exactly one: the engine step)`];
+  const step = tests[0] as string;
+  const jobEnv = /^ {4}env:\n(?: {6}[^\n]*\n)*? {6}MTGTABLE_REQUIRE_ENGINE:\s*"?1"?\s*$/m.test(header);
+  const stepEnv = /MTGTABLE_REQUIRE_ENGINE:\s*"?1"?\s*$/m.test(step);
+  const stepUnset = /MTGTABLE_REQUIRE_ENGINE:\s*"?(?!1"?\s*$)[^\n]*$/m.test(step);
+  if (!(stepEnv || (jobEnv && !stepUnset))) problems.push('the engine step does not run with MTGTABLE_REQUIRE_ENGINE=1 (step or job env)');
+  if (/^ {8}(if|continue-on-error):/m.test(step)) problems.push('the engine step has an if: or continue-on-error: (it could be skipped or its failure ignored)');
+  const run = /run:\s*node --test ([^\n]+)/.exec(step);
+  const listed = (run?.[1] ?? '').trim().split(/\s+/).filter(Boolean).sort();
   for (const f of want) if (!listed.includes(f)) problems.push(`${f} imports engine-scripts.ts and is not run by the engine step`);
   for (const f of listed) if (!want.includes(f)) problems.push(`${f} is run by the engine step and does not import engine-scripts.ts`);
-  const at = steps.indexOf(step);
-  const before = steps.slice(0, at).join('\n');
+  const before = steps.slice(0, steps.indexOf(step)).join('\n');
   if (!/run:[^\n]*\.\/tools\/get-forge\.sh/.test(before)) problems.push('the engine step comes before tools/get-forge.sh installs the engine');
   if (!/run:[^\n]*\.\/tools\/make-forge-home\.sh/.test(before)) problems.push('the engine step comes before tools/make-forge-home.sh links forge-home/res');
   if (!/uses: actions\/setup-node@[^\n]*\n\s+with:\n\s+node-version: 24\b/.test(before)) problems.push('no Node 24 before the engine step');
+  for (const s of steps.slice(0, steps.indexOf(step))) {
+    if (/run:[^\n]*\.\/tools\/(get-forge|make-forge-home)\.sh/.test(s) && /^ {8}(if|continue-on-error):/m.test(s)) problems.push('an install step before the engine step has an if: or continue-on-error:');
+  }
   return problems;
 }
 
@@ -83,14 +97,32 @@ test('the gate\'s web tests require the engine, serial and parallel (tools/check
   }
 });
 
-test('controls: a planted bridge job missing a file, without the variable, or before the install is caught', () => {
+test('controls: a planted bridge job missing a file, without the variable, skippable, or before the install is caught', () => {
   const want = importers();
   const job = jobText('bridge');
   const first = want[0] as string;
-  assert.ok(engineStepProblems(job.replace(` ${first}`, ''), want).some((p) => p.startsWith(first)), 'a file left out');
-  assert.ok(engineStepProblems(job.replace(/MTGTABLE_REQUIRE_ENGINE: "1"/, 'MTGTABLE_REQUIRE_ENGINE: "0"'), want).length > 0, 'the variable unset');
+  const caught = (planted: string, re: RegExp, what: string): void => {
+    assert.notEqual(planted, job, `the control planted something: ${what}`);
+    assert.ok(engineStepProblems(planted, want).some((p) => re.test(p)), what);
+  };
+  caught(job.replace(` ${first}`, ''), new RegExp(first.replace(/[.]/g, '\\.')), 'a file left out');
+  caught(job.replace(/MTGTABLE_REQUIRE_ENGINE: "1"/, 'MTGTABLE_REQUIRE_ENGINE: "0"'), /MTGTABLE_REQUIRE_ENGINE=1/, 'the variable "0"');
   assert.ok(engineStepProblems(job, [...want, 'web/test/planted.test.ts']).some((p) => p.startsWith('web/test/planted.test.ts')), 'an importer not listed');
-  const moved = job.replace(/(\n {6}- name: tools\/get-forge\.sh[^\n]*\n {8}run:[^\n]*\n)/, '\n');
-  assert.notEqual(moved, job, 'the control found the install step to remove');
-  assert.ok(engineStepProblems(moved, want).some((p) => /before tools\/get-forge\.sh/.test(p)), 'no install before it');
+  caught(job.replace(/(\n {6}- name: tools\/get-forge\.sh[^\n]*\n {8}run:[^\n]*\n)/, '\n'), /before tools\/get-forge\.sh/, 'no install before it');
+  // the step skippable or its failure ignored (the review's plants)
+  const engineName = /\n( {6}- name: the web tests that need the engine[^\n]*\n)/;
+  caught(job.replace(engineName, '\n$1        continue-on-error: true\n'), /continue-on-error/, 'continue-on-error: true on the step');
+  caught(job.replace(engineName, '\n$1        if: \${{ false }}\n'), /if:/, 'if: \${{ false }} on the step');
+  caught(job.replace(/^ {4}steps:\n/m, '    continue-on-error: true\n    steps:\n'), /job-level/, 'continue-on-error at job level');
+  // the variable at job level is recognised; unset in the step, it is not
+  const atJob = job.replace(/\n {8}env:\n {10}MTGTABLE_REQUIRE_ENGINE: "1"\n/, '\n').replace(/^ {4}steps:\n/m, '    env:\n      MTGTABLE_REQUIRE_ENGINE: "1"\n    steps:\n');
+  assert.notEqual(atJob, job, 'the control moved the variable to the job');
+  assert.deepEqual(engineStepProblems(atJob, want), [], 'the variable set at job level counts');
+  caught(job.replace(/^ {4}steps:\n/m, '    env:\n      MTGTABLE_REQUIRE_ENGINE: "1"\n    steps:\n').replace(/MTGTABLE_REQUIRE_ENGINE: "1"\n(?=[\s\S]*node --test)/g, (m, off: number) => off > 200 ? 'MTGTABLE_REQUIRE_ENGINE: "0"\n' : m), /MTGTABLE_REQUIRE_ENGINE=1/, 'job level 1, step 0');
+  // importers in a subfolder, with double quotes, or by dynamic import are recognised
+  assert.ok(importsEngine("import { engineSkip } from './engine-scripts.ts';"));
+  assert.ok(importsEngine('import { engineSkip } from "./engine-scripts.ts";'), 'double quotes');
+  assert.ok(importsEngine("import { engineSkip } from '../engine-scripts.ts';"), 'from a subfolder');
+  assert.ok(importsEngine("const m = await import('./engine-scripts.ts');"), 'a dynamic import');
+  assert.ok(!importsEngine("import { x } from './not-engine-scripts.ts';") && !importsEngine('// engine-scripts.ts is a file'), 'other files and prose are not importers');
 });

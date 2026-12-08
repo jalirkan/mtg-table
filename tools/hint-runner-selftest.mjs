@@ -294,6 +294,16 @@ const bfr = await bf.post({ gameId: 'g1', stateSeq: 5 });
 check(bfr.status === 503 && /stopped while starting/.test(bfr.body.message), 'an engine that cannot start: 503, with its last line');
 const off = mk({ available: () => false });
 check(off.health().hint === 0 && (await off.post({ gameId: 'g1', stateSeq: 5 })).status === 503, 'the bridge not built: hint 0 and 503');
+// The real default `available` (D557): bridge/out/mtgtable/grade under repoRoot, in a scratch root, without it then with it.
+const avRoot = join(DIR, 'available-root');
+rmSync(avRoot, { recursive: true, force: true });
+mkdirSync(avRoot, { recursive: true });
+const dflt = () => createHintRunner({ repoRoot: avRoot, gamesDir: `${REL}/games`, workDir: `${REL}/work`, script: FAKE, prefix: [], log: () => {} });
+const avOff = dflt().health().hint;
+mkdirSync(join(avRoot, 'bridge', 'out', 'mtgtable', 'grade'), { recursive: true });
+const avOn = dflt().health().hint;
+check(avOff === 0 && avOn === 1, `the default availability is bridge/out/mtgtable/grade under the repo root: without it hint ${avOff}, with it hint ${avOn}`);
+rmSync(avRoot, { recursive: true, force: true });
 // The default spawn: under nice, detached, the serve command, a Forge home of its own.
 let spied = null;
 const spy = createHintRunner({ repoRoot: process.cwd(), gamesDir: `${REL}/games`, workDir: `${REL}/work`, log: () => {}, available: () => true,
