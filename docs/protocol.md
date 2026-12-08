@@ -30,6 +30,18 @@ A browser is not one.
 
 ## Amendments
 
+### 2026-12-07 — Forge 2.0.16: the same wire, four facts read from a new seam
+
+The engine is now Forge 2.0.16, the official release (D553–D556). **No frame changes shape**, and no field is added
+or removed. What the bridge reads to fill four of them changed with the engine's seam, and one engine label a client
+renders verbatim reads differently; this entry records them so no reader has to infer them from the code. Decision
+**D553**. Held by the gate on 2.0.16 (10g's undo, the redaction checker over every fresh log) and the corpus
+re-recorded on it.
+
+| # | Section | Change | Source |
+|---|---|---|---|
+| M87 | §3, §4, §4.3, M8, M35 | **Forge 2.0.16's seam, under an unchanged wire.** (1) `input.selectable` (`cardIds`, `min`, `max`), `input.highlighted` and `input.weak` come from one `IGuiGame.setSelection(Selection)` **[jar]**, which replaced 2.0.14's `setSelectables` / `clearSelectables` / `setHighlighted` / `setWeaklySelectable` / `clearWeaklySelectable`; a `Selection` is a whole replacement, so each field is **replaced**, never accumulated. `highlighted` is the selection's `chosen` — the cards and players (`GameEntityView`s) the input has already chosen; a chosen stack entry has no wire id and is left out, as on 2.0.14. `selectable.playerIds` is still `InputPeek`'s (M66). (2) **`input.openZones` is derived from the selection** (§4.3): 2.0.16 deleted `tempShowZones`, `hideZones` and `restoreOldZones`; a selection that can pick (`max > 0`) opens the zones (never the battlefield or the stack) its cards are in, and an empty selection closes exactly those — Forge's desktop rule (`CMatchUI.setSelection`). `openZones` itself keeps its one caller (the exile hint). (3) **`state.undo` keeps M35's meaning** — mana abilities only — but is no longer read from `PlayerControllerHuman.canUndoLastAction()`: 2.0.16's own undo is a whole-game snapshot, which the bootstrap turns off (`UI_UNDO_MODE = Off`, hard rule 11), and the bridge reproduces 2.0.14's mana-ability undo itself (`WireGuiGame.manaUndoAvailable` / `manaUndo`); `act: undo` undoes the same. (4) **At priority `buttons.cancel.label` reads `End Turn` where 2.0.14 read `Undo (n)`** — 2.0.16's `InputPassPriority` asks only the (off) snapshot undo — so the label and `state.undo` no longer state the same fact: the board's own undo control, driven by `state.undo` and `act: undo`, is the way to undo a mana ability. `act: passPriority` keeps its meaning (`IGameController.passPriority()` is gone; the act calls `InputPassPriority.passPriority()`), and so does `act: setYield` (the yield store alone, not 2.0.16's immediate pass). | D553; javap of the 2.0.16 jar |
+
 ### 2026-11-21 — the session header's search version is search-v6
 
 The live search seat now thinks twice as long a searched decision and one turn further ahead (D549's `ms=3000` and
@@ -837,8 +849,8 @@ re-arms the guard, and the next `input` is that game's first.
     "seed": 42,
     "gameNumber": 1,
     "gameCount": 3,
-    "forgeVersion": "2.0.14",
-    "forgeJarSha256": "3f6c…",
+    "forgeVersion": "2.0.16-SNAPSHOT-11.11",
+    "forgeJarSha256": "16b9…",
     "unsupportedCards": [],
     "players": [
       { "id": 0, "name": "Pacho",    "isAi": false },
@@ -1325,9 +1337,10 @@ from `handleGameEvents` and from inside value-returning `IGuiGame` methods.
   with the rest of the snapshot. `can` is false whenever priority is not this
   seat's. `depth` is how many *mana abilities* are on the undo stack — Forge
   clears it at every phase change and whenever a non-undoable ability is
-  activated — and `buttons.cancel.label` is independently `Undo (n)` whenever
-  `InputPassPriority` is up, which is the same fact arriving through the button
-  the engine labelled. If the two ever disagree, the label wins.
+  activated. On Forge 2.0.14 `buttons.cancel.label` was independently `Undo (n)`
+  whenever `InputPassPriority` was up, the same fact through the engine's button;
+  on 2.0.16 that label reads `End Turn` and `undo` is the only place the fact
+  arrives (amendment **M87**: the bridge computes it, as 2.0.14's engine did).
 - **`playable` is what the seat may play from outside the battlefield, or
   `null`** (amendment **M61**, D413). At the seat's own priority it lists each
   of its own cards in `hand`, `graveyard`, `exile`, `command` or on top of its
@@ -1935,9 +1948,10 @@ rarely empty; a frame with only `phase` events is normal and animates nothing.
 ## 4. The `input` body
 
 What the engine currently wants from the player. Assembled from Forge's
-`showPromptMessage` + `updateButtons` + `setSelectables` / `setHighlighted` /
-`setWeaklySelectable` / `setCard` / `tempShowZones`, and therefore emitted **from
-the EDT**, not the game thread.
+`showPromptMessage` + `updateButtons` + `setSelection` / `setCard` (on Forge
+2.0.16; on 2.0.14 the selection arrived as `setSelectables` / `setHighlighted` /
+`setWeaklySelectable` and the zones as `tempShowZones` — amendment **M87**), and
+therefore emitted **from the EDT**, not the game thread.
 
 ```json
 { "v": 1, "seq": 129, "t": 1757600000200, "type": "input",
@@ -1970,7 +1984,7 @@ the EDT**, not the game thread.
 | `selectable.mode` | `"cards"` \| `"players"` \| `"none"`. `"none"` means *no explicit selection is outstanding* — not "nothing is clickable". Computed from `cardIds` alone (`"players"` is not emitted): a player-only choice reads `"none"`, and `playerIds` (M66) is where it shows. |
 | `selectable.playerIds` | Amendment **M66**: the players a `clickPlayer` would be taken for in this input, `[]` when a player click does nothing here, `null` when the bridge cannot say; absent before M66. See M66 for each input's rule. |
 | `selectable.chosen` | Amendment **M65**: `{cardIds, playerIds, blocks, attacks}`, what the seat has already chosen in this input — targets, list entries, or a declaration's blockers / attackers (which `state.combat` does not show until the declaration ends); `null` when no selection is up or the bridge cannot say; absent before M65. |
-| `highlighted` | Card ids to emphasise without making clickable. |
+| `highlighted` | Ids to emphasise without making clickable: what the input has already chosen (Forge's `Selection.chosen`, cards and players; amendment **M87**), replaced whole with each selection. |
 | `weak` | Card ids from `setWeaklySelectable` — Forge's "this would be tapped by Auto" hint. It is a multiset on Forge's side (a count of 2 means *Auto would tap it*); the wire carries the distinct ids. `[]` until M5. |
 | `openZones` | Zone panels the engine asked the client to open: `[{playerId, zones:["graveyard","exile"]}]`. A **hint**, not a question — see §4.3. `[]` most of the time. |
 
@@ -2040,6 +2054,15 @@ every 250 ms; and the Cancel clause takes 311 flagged frames to 40 in
 renders no banner at all: there is no thread there to be wedged.
 
 ### 4.3 `openZones` is a hint, and was never a question
+
+*On Forge 2.0.16 (amendment **M87**, D553)* `tempShowZones`, `hideZones` and
+`restoreOldZones` are gone and `openZones` is a default with one caller; the hint
+is derived from the selection instead — a selection that can pick opens the zones
+its cards are in (every zone but the battlefield and the stack, the last
+snapshot's placement), and an empty selection closes exactly those, which is the
+rule Forge's desktop now follows in `CMatchUI.setSelection`. It carries player
+ids and zone names only, for cards the selection already put on the wire. The
+rest of this section is the 2.0.14 reasoning, and it holds for the new source too.
 
 `openZones`, `tempShowZones`, `hideZones` and `restoreOldZones` **reveal
 nothing**. `PlayerZoneUpdate` is `(PlayerView, Set<ZoneType>)` **[jar]** — there
@@ -2472,7 +2495,7 @@ Line 0 is **not** a frame. It is the session header, distinguished by
 
 ```json
 {"v":1,"kind":"session","gameId":"g1","startedAt":"2026-09-11T20:14:03Z","seed":42,
- "forgeVersion":"2.0.14","forgeJarSha256":"3f6c…","seat":0,
+ "forgeVersion":"2.0.16-SNAPSHOT-11.11","forgeJarSha256":"16b9…","seat":0,
  "decks":[{"player":0,"path":"decks/pacho-shield.dck","sha256":"9ab1…","cards":40},
           {"player":1,"path":null,"sha256":null,"cards":40}]}
 ```

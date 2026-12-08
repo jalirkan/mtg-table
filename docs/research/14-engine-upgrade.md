@@ -1,5 +1,26 @@
 # 14 — Engine upgrade for Reality Fracture: the decision, and the plan for the day
 
+> **The day came on 2026-12-07.** Forge's official tagged release `forge-2.0.16` ships Reality Fracture (and Star
+> Trek); the owner said go, and the engine is now 2.0.16, pinned in `tools/forge-engine.json` and installed under
+> `var/forge-engine/2.0.16/`. The audit on it: 785 of 785 copies over `decks/*.dck`, 90 of 90 over the two FRA decks.
+> What was done differently from §0, and where it is written down:
+> - **The port is a new one, not the saved patch** (§0 step 5): the release's seam drifted past the 09-27 daily's
+>   (139 classes diffed, 22 javac errors); the bridge implements 27 members, the zone hint is rebuilt from
+>   `setSelection` and kept on the wire (it was not written off as lost) — **D553**, protocol amendment M87.
+> - **The engine keeps 2.0.14's behaviour where it can**: Forge's whole-game undo and replay recording are off in
+>   memory, and `act: setYield` keeps its meaning — D553 points 10–12; the two new AI profiles are offered under
+>   their file names — point 13.
+> - **D14's overlay is retired**, and with it the conformance relaxation (§5.5's follow-up): **D554**.
+> - **The pin is in the repository** as §5.2 specified, with departures: the pin lives only in
+>   `tools/forge-engine.json` (no hash in `config.json`), `tools/get-forge.sh` also copies a verified engine from
+>   another checkout by hard links, and CI installs it with the same script — **D556**.
+> - **The recordings**: the committed corpus is re-recorded on 2.0.16, and the 2.0.14 recordings are kept frozen —
+>   **D555** (§5.4).
+> - The next-game race of §4.1 was not fixed first: D114's queue covers it on 2.0.14, it was seen once under load
+>   17 on 2.0.14 during the switch and not reproduced on 2.0.16 (PLAN.md, *Open now*).
+>
+> The body below is left as written on 2026-09-27.
+
 Written 2026-09-27 on branch `engine-upgrade` (worktree `mtg-table-t2h`, based on
 `754f504`). It judges two spikes whose raw measurements are in
 [`docs/evidence/engine-upgrade.md`](../evidence/engine-upgrade.md) ("Spike A":

@@ -15,6 +15,20 @@ Basis: `docs/research/05-architecture-synthesis.md` (the spec), `docs/protocol.m
 intent (CLAUDE.md: "treat forge-src as prose"). Everything marked *inferred* is
 reasoning, not a measurement.
 
+*Note, 2026-12-07 (D553).* This spec was measured on Forge 2.0.14, and every `jar:`
+here means that jar. The engine is now Forge 2.0.16 (the root `CLAUDE.md`'s
+*Environment*), whose seam differs: the bridge implements **27** members, not 37
+(26 `IGuiGame` members `AbstractGuiGame` leaves open plus `updateCurrentPlayer`,
+which this report's point 1 found and which still holds); five selection callbacks
+(`setSelectables`, `clearSelectables`, `setHighlighted`, `setWeaklySelectable`,
+`clearWeaklySelectable`) became one `setSelection(Selection)`; `tempShowZones`,
+`hideZones` and `restoreOldZones` are gone and `openZones` is a default, so the
+zone hint of point 2 now comes from the selection (protocol amendment M87);
+`IGameController.passPriority()` is gone; `IGuiBase.getUserAgent()` is new. The
+threads, the ask kinds and the null defaults below are unchanged. D553 is the
+mapping, `bridge/CLAUDE.md`'s *Treat forge-src as prose* the current recipe, and
+`WireGuiGame.java`'s header the current map. The text below is left as measured.
+
 ---
 
 ## 0. Executive summary — the eight things that change the plan

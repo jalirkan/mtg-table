@@ -1,6 +1,10 @@
 mtg-table bridge ported to the Forge 2.0.15-SNAPSHOT-09.27 daily build (spike B,
 2026-09-27). A REVIEWABLE PATCH, NOT A CHANGE: nothing in the tree applies it.
 
+    SUPERSEDED 2026-12-07: the real port, to the official Forge 2.0.16
+             release, is D553 (docs/decisions/D553-engine-2-0-16.md); this
+             patch was never applied and is kept as history.
+
     Status:  NOT APPLIED. The engine stays Forge 2.0.14 at ~/forge (the user's
              call: "Let's not break anything to force in the latest cards").
              Kept for the day an OFFICIAL Forge release ships Reality Fracture.
