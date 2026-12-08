@@ -373,6 +373,25 @@ unset MTG_TABLE_CONFIG
 # shellcheck source=tools/config.sh
 . tools/config.sh
 
+# The engine the gate runs on (D556, the skeptic's review).  A gate run a merge
+# stands on runs on the PINNED engine: config.json names tools/forge-engine.json's
+# jar and $FORGE_JAR names no other file (forge_jar_is_pinned compares files, so a
+# FORGE_JAR exported with the pinned jar's own path is still pinned).  An
+# unpinned gate -- a FORGE_JAR left in the shell, or config.json naming another
+# jar -- refuses to start unless GATE_UNPINNED_OK=1 says it is on purpose
+# (measuring another engine).  Either way the engine is the first line of the
+# console and of gate.log.
+if forge_jar_is_pinned; then
+  GATE_ENGINE="engine: pinned Forge $(forge_pin_get version) ($(forge_pin_get implementationVersion)), $FORGE_JAR"
+elif [ "${GATE_UNPINNED_OK:-0}" = "1" ]; then
+  GATE_ENGINE="engine: UNPINNED (GATE_UNPINNED_OK=1), $FORGE_JAR -- not the pin in tools/forge-engine.json; no merge stands on this run"
+else
+  echo "check-all: refusing to run on an unpinned engine: FORGE_JAR=$FORGE_JAR is not the pinned $(forge_pinned_jar 2>/dev/null || echo 'engine')" >&2
+  echo "check-all: unset FORGE_JAR (config.json names the pin; ./tools/get-forge.sh installs it), or set GATE_UNPINNED_OK=1 to measure another engine" >&2
+  exit 2
+fi
+echo "check-all: $GATE_ENGINE"
+
 # Seconds any single JVM step may take.  Measured 2026-09-11: the slowest game
 # in the gate is ~45 s, so 300 is ~6x headroom and still fails a wedge fast
 # enough to be useful.  `bridge/run.sh` ends in `exec java`, so TERM reaches the
@@ -2680,7 +2699,7 @@ write_table() { print_table > "$RUN_DIR/timing.txt"; cat "$RUN_DIR/timing.txt"; 
 # gate.log: the jobs' logs in the serial order -- what GATE_JOBS=1 prints.
 assemble() {
   local id
-  : > "$RUN_DIR/gate.log"
+  printf 'check-all: %s\n' "$GATE_ENGINE" > "$RUN_DIR/gate.log"
   for id in "${J_ORDER[@]}"; do
     active "$id" || continue
     [ -z "${J_FRAG[$id]:-}" ] || continue
