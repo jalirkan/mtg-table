@@ -30,7 +30,7 @@ try:
 except ImportError:
     np = None
 
-FIXTURES = os.path.join(ROOT, "fixtures", "games")
+FIXTURES = os.path.join(ROOT, "fixtures", "games-2.0.14")  # D555: pins particular games -- the FROZEN 2.0.14 corpus
 MINI_CUBE = os.path.join(HERE, "data", "mini-cube.md")
 
 CASES = {

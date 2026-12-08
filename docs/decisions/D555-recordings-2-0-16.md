@@ -28,7 +28,7 @@ three premises that 2.0.16's legal behaviour breaks.
    `../synthetic`), so those tests changed their path and nothing else: `anchors`, `attach`, `clips`,
    `figure-pose`, `motion`, `replay-cues`, `tiles`, `traits`, `arena-hud` (whole files); `caption` and
    `arena-caption` (g1@208), `story` (the page over g1), `hud` (Quake's targeting prompt), `personal`, `standee`,
-   `status`; `CoachGrade`'s self-test default (frame 941 of `human-trample-7`). And by one tool:
+   `status`; `CoachGrade`'s self-test default (frame 941 of `human-trample-7`); the ML tests that fit or read particular games (`tools/ml/tests/test_eval.py`, `test_fit_saves_first.py`, `test_human.py`, and `test_search_errors.py`'s review of `human-auto-42` through its data file's `log`). And by one tool:
    `tools/build-workshop-catalog.ts` reads it only for a name the living corpus never shows face up (a token one
    game happened to make: Doctor Doom's Doombots), so the workshop and `cues.json`'s `Doombot` entry keep their
    card; a living name always takes the living facts. **Moving a test off the frozen corpus is future work, and
@@ -51,7 +51,7 @@ three premises that 2.0.16's legal behaviour breaks.
      (`VIGILANCE` for `K:Vigilance`).
 5. **Seeds and purposes.** `human-trample-7` no longer dispatches `assign_damage` on 2.0.16; seeds 1–11 do not
    either, seed 12 does: the living file is `human-trample-12.jsonl` (its users: `human-seat.test.ts`,
-   `ws-log.test.ts`, `picker.test.ts`'s comment, `tools/ml/tests/test_human.py`, `tools/coach-grade.sh`'s smoke,
+   `ws-log.test.ts`, `picker.test.ts`'s comment, `tools/coach-grade.sh`'s smoke,
    `tools/ten-games.sh`'s comment); the frozen corpus keeps `human-trample-7.jsonl`. Every other purpose recording
    still exercises its thing, checked by the ask kinds and acts it carries: ability 8 `ability_menu` + 8
    `clickAbility`; amount 9 `assign_amount` + 10 `useMana`; number 5 `text`; search 5 `choose_entities`; scry 10
