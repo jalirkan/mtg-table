@@ -1,15 +1,15 @@
 # docs/drafts — prepared, not in use
 
 Things written ahead of the day an **official Forge release ships Reality
-Fracture** (FRA). Nothing in this directory is read by the game, the bridge, the
-gate or the web client, and nothing here changes how mtg-table runs today on
-Forge 2.0.14. The plan they belong to is
+Fracture** (FRA). That day came on 2026-12-07 (Forge 2.0.16, D553–D556), and the
+draft below plays on it; nothing in this directory is read by the game, the
+bridge, the gate or the web client. The plan they belong to is
 [`../research/14-engine-upgrade.md`](../research/14-engine-upgrade.md), section
 "On the day Forge releases with FRA".
 
 | file | what it is | status |
 |---|---|---|
-| `decks/fra-gb-leftovers.dck` | An FRA **opponent** for `decks/fra-rw-aggro.dck`: the green-black midrange deck the user's own list proposes as "a second deck from the leftovers (for the coworker to play)" (`/mnt/e/jalir/Projects/Magic/fra-pool-red-white-aggro.md`, read-only). Its 22 named cards are copied exactly; the only addition is the mana: 18 basics (8 Forest, 8 Swamp, 2 Plains, because Bloombrute "needs a Plains or two", in the list's own words). | **Draft, for the user to review.** Today (2.0.14): 20 ok, 20 missing. On the 2.0.15-SNAPSHOT-09.27 daily build: 40 of 40 ok, every card Forge's own script. |
+| `decks/fra-gb-leftovers.dck` | An FRA **opponent** for `decks/fra-rw-aggro.dck`: the green-black midrange deck the user's own list proposes as "a second deck from the leftovers (for the coworker to play)" (`/mnt/e/jalir/Projects/Magic/fra-pool-red-white-aggro.md`, read-only). Its 22 named cards are copied exactly; the only addition is the mana: 18 basics (8 Forest, 8 Swamp, 2 Plains, because Bloombrute "needs a Plains or two", in the list's own words). | **Draft, for the user to review.** On Forge 2.0.16: 40 of 40 ok, every card Forge's own script (on 2.0.14 it was 20 ok, 20 missing; on the 2.0.15-SNAPSHOT-09.27 daily build, 40 of 40). |
 
 ## Why the deck is here and not in `decks/`
 

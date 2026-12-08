@@ -263,51 +263,55 @@ rule 1), runs under hard rule 6's flags and borrows `HeadlessGuiBase`'s own
 
 ## Treat forge-src as prose
 
-A Forge **2.0.15-SNAPSHOT** source checkout may be available in the session
-scratchpad. It is **slightly ahead of the 2.0.14 jar we compile against**. Read it
-for shape and intent; **never copy-paste from it**, and **confirm every signature
-with `javap` against the jar before using it**:
+A Forge source checkout may be available in the session scratchpad (the one of
+2026-09-11 is a **2.0.15-SNAPSHOT**, older than the **2.0.16 jar we compile
+against**). Read it for shape and intent; **never copy-paste from it**, and
+**confirm every signature with `javap` against the jar before using it**:
 
 ```bash
 java -m jdk.jdeps/com.sun.tools.javap.Main -cp "$FORGE_JAR" forge.gui.interfaces.IGuiGame
 ```
 
-Known drift: `Game.setNoGUIUser()` (2.0.15 only), gson (a 2.0.15 dependency,
-absent from the jar), `forge.view.Main sim` (cannot run headless in 2.0.14). The
-jar's manifest actually reads `2.0.14-SNAPSHOT-08.08`, so it is closer to master
-than its version suggests — `GameEventForwarder`, `DeltaSyncManager` and
-`IGuiGame.handleGameEvents` are all present. `IGuiBase` and `IGuiGame` are
-byte-identical across both versions, which is why this seam is a safe place to
-stand.
-
-**That last sentence was true of the source checkout of 2026-09-11, and is no
-longer true of `IGuiGame` in Forge's later daily builds.** Measured with `javap`
-against the `2.0.15-SNAPSHOT-09.27` daily jar (report 14, spike B): `IGuiBase`,
-`HostedMatch`, `GameEventForwarder`, `GameView`, `PlayerView`, `StackItemView` and
-all 26 mapped `GameEvent*` classes are still byte-identical, and `CardView` lost
-only getters `Snap` does not read. But `IGuiGame`'s abstract set fell from 37 to
-28 (`tempShowZones` / `hideZones` / `restoreOldZones` / `updateSingleCard`
-deleted, `openZones` a default with a new signature, nineteen update, mana-pool
-and overlay members turned into defaults; no abstract member added), and
-`IGameController.passPriority()` is gone. The bridge does not compile against that
-jar unchanged; the port is saved as a patch in `docs/research/patches/` and is not
-applied (**D109**). Against any jar other than the pinned one, **run
-`./tools/javap-seam-diff.sh <pinned.jar> <other.jar>` before believing either
+The pinned jar is Forge 2.0.16 (manifest `2.0.16-SNAPSHOT-11.11`; the root
+`CLAUDE.md`'s *Environment*). Its seam, against 2.0.14's (`tools/javap-seam-diff.sh`,
+139 classes; **D553**): `IGuiGame`'s abstract set the bridge implements fell from
+37 to **27**; five selection callbacks (`setSelectables`, `clearSelectables`,
+`setHighlighted`, `setWeaklySelectable`, `clearWeaklySelectable`) became one
+`setSelection(Selection)`, a whole replacement, and every input's `stop()` now
+calls it before it counts its latch down; `tempShowZones` / `hideZones` /
+`restoreOldZones` are gone and `openZones` is a default with a new signature, so
+the `input.openZones` hint is rebuilt from `setSelection` (`Snap.zoneIndex`; the
+wire shape is unchanged); `IGameController.passPriority()` is gone (`act:
+passPriority` calls `InputPassPriority.passPriority()`); `getGamestate` is gone;
+and **`IGuiBase` is no longer byte-identical: `getUserAgent()` is new**.
+`GameEventForwarder`, `DeltaSyncManager` and `IGuiGame.handleGameEvents` are
+present. The seam is still the safe place to stand, because it is where a change
+shows: **against any jar other than the pinned one, run
+`./tools/javap-seam-diff.sh <pinned.jar> <other.jar>` before believing this
 paragraph**.
 
-To regenerate the list of abstract members still to implement:
+*History (2026-09-27, report 14, spike B):* the `2.0.15-SNAPSHOT-09.27` daily jar
+was the first to break the 2026-09-11 statement that `IGuiBase` and `IGuiGame`
+were byte-identical across versions; its abstract set was 28. The port to it
+was saved as a patch in `docs/research/patches/` and never applied (**D109**);
+the real port to 2.0.16 (D553) superseded it.
+
+To regenerate the list of abstract members still to implement — on 2.0.16
+`IGuiGame` has default methods, so take its **abstract** members and remove the
+ones `AbstractGuiGame` implements:
 
 ```bash
-jp(){ java -m jdk.jdeps/com.sun.tools.javap.Main -cp "$FORGE_JAR" "$1" \
-      | grep ';' | sed -E 's/^\s+//;s/.*\b([a-zA-Z0-9_]+)\(.*/\1/' | sort -u; }
-comm -23 <(jp forge.gui.interfaces.IGuiGame) <(jp forge.gamemodes.match.AbstractGuiGame)
+jm(){ sed -E 's/^\s+//;s/.*\b([a-zA-Z0-9_]+)\(.*/\1/' | sort -u; }
+jp(){ java -m jdk.jdeps/com.sun.tools.javap.Main -cp "$FORGE_JAR" "$1"; }
+comm -23 <(jp forge.gui.interfaces.IGuiGame | grep abstract | jm) \
+         <(jp forge.gamemodes.match.AbstractGuiGame | grep ';' | grep -v abstract | jm)
 ```
 
-That diff yields **36 and misses one**: `AbstractGuiGame` declares its own
+That diff yields **26 and misses one**: `AbstractGuiGame` declares its own
 `protected abstract void updateCurrentPlayer(PlayerView)`, which is not on
-`IGuiGame` at all. **There are 37 members and the class will not compile without
-it** (`docs/research/07-wireguigame-spec.md` §0.1) — on 2.0.14; the same recipe
-gives 27 + 1 = 28 on the 09-27 daily build. Check the class directly:
+`IGuiGame` at all. **There are 27 members and the class will not compile without
+it** on 2.0.16 (`MtgTable`'s run summary says `of 27`; it was 36 + 1 = 37 on
+2.0.14, `docs/research/07-wireguigame-spec.md` §0.1). Check the class directly:
 
 ```bash
 java -m jdk.jdeps/com.sun.tools.javap.Main -cp "$FORGE_JAR" \

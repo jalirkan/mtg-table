@@ -46,79 +46,96 @@ The NON-GOALS list is the [README](../README.md#non-goals)'s, and it is binding 
 
 | What | Version | Where |
 |---|---|---|
-| Forge | **2.0.14**, and only that build: jar sha256 `3c0a7c38…8e5dd9` (below). A newer Forge only as an official release, on the day's checklist (D109, D110) | `~/forge`, with the fat jar `forge-gui-desktop-2.0.14-jar-with-dependencies.jar` and the `res/` tree beside it |
+| Forge | **2.0.16**, the official tagged release, and only that build: pinned by sha256 in `tools/forge-engine.json` (below). The next engine only as an official release, on the day's checklist (D109, D110) | `var/forge-engine/2.0.16/` in this checkout, put there by `./tools/get-forge.sh`: the fat jar `forge-gui-desktop-2.0.16-jar-with-dependencies.jar` and the `res/` tree beside it |
 | Java | 21 **JRE** is enough | no JDK needed — the JRE ships `jdk.compiler`, so `java -m jdk.compiler/com.sun.tools.javac.Main` compiles and `java -m jdk.jdeps/com.sun.tools.javap.Main` inspects |
 | Node | 24 | Node 24 runs `.ts` files directly via type stripping, so `tools/fetch-art.ts` and `tools/card-library/` need no build step; `tools/card-library/` also uses Node's built-in `node:sqlite` (FTS5), so it needs no npm package either |
 
-No Maven, no Gradle, no source build of Forge, no downloads beyond npm for `web/`.
+No Maven, no Gradle, no source build of Forge, no downloads beyond npm for `web/`
+and the pinned Forge release itself (once, by `tools/get-forge.sh`).
 There is no Maven coordinate for Forge anywhere — do not go looking for one.
 
-The Forge jar is never copied into this repo. Its path lives in `config.json`
-(`forgeJar`) and can be overridden with the `FORGE_JAR` environment variable;
-every script reads it from there.
+The Forge jar is never committed to this repo. Its path lives in `config.json`
+(`forgeJar`, a path relative to the repository root) and can be overridden with
+the `FORGE_JAR` environment variable; every script reads it from there.
 
 Forge's profile is redirected into `var/` by `forge-home/forge.profile.properties`
 so that running mtg-table cannot touch the decks and preferences in `~/.forge`.
-`forge-home/res` is a symlink to `~/forge/res`.
+`forge-home/res` is a symlink to the pinned engine's `res/`,
+`var/forge-engine/2.0.16/res`.
 
 ### Getting the engine
 
-mtg-table does not build or ship Forge, and on your machine it downloads none
-(CI fetches the same pinned build for itself — *The engine in CI* below, **D202**).
-It runs on **your own install of Forge 2.0.14** — Forge's `.tar.bz2` distribution, extracted as-is (here into
-`~/forge`) — and it is built, gated and recorded against exactly one build of it:
+mtg-table does not build or ship Forge. It runs on **one official release of
+Forge, pinned by its bytes**, and `./tools/get-forge.sh` puts that release into
+the gitignored `var/forge-engine/<version>/` of each checkout (**D556**). The pin
+is [`tools/forge-engine.json`](../tools/forge-engine.json), the one place its
+values live; today it names:
 
 | | |
 |---|---|
-| file | `forge-gui-desktop-2.0.14-jar-with-dependencies.jar`, with Forge's `res/` directory beside it |
-| bytes | 39,383,858 |
-| sha256 | `3c0a7c385b9207e593fe149255e00d1cd7e556809f138568d07e3828b78e5dd9` |
-| manifest | `Implementation-Version: 2.0.14-SNAPSHOT-08.08` (`build.txt`: 2026-08-08 22:49:26) |
+| release | Forge **2.0.16**, the tagged `forge-2.0.16` release on Card-Forge/forge |
+| archive | `forge-installer-2.0.16.tar.bz2`, 301,074,823 bytes, sha256 `feb1338c…3b15d0` |
+| file | `forge-gui-desktop-2.0.16-jar-with-dependencies.jar`, with Forge's `res/` directory beside it |
+| bytes | 32,204,893 |
+| sha256 | `16b954c64eeb8444e99b109d91ec9c57ca394a0a07041b01b83b268e92d81a75` |
+| manifest | `Implementation-Version: 2.0.16-SNAPSHOT-11.11` (`build.txt`: 2026-11-11 01:23:23) |
 
-1. Point `config.json`'s `forgeJar` at that jar (or export `FORGE_JAR`). `res/`
-   must sit beside it: `tools/make-forge-home.sh` derives `forge-home/res` from the
-   jar's directory.
-2. `./tools/check-forge.sh` — asserts the classes and members the bridge links and
-   prints the jar's sha256. **It must print the one above.** Every frame log's
-   session header records it as `forgeJarSha256`, and all 19 committed recordings
-   under `fixtures/games/` name this build; a different hash is a different engine,
-   whatever its file is called.
+1. `./tools/get-forge.sh` installs it: from the release's archive if one is
+   already in `var/forge-engine/`, else as hard links from another checkout or
+   worktree on the same disk that has a verified copy (`--from <checkout>`), else
+   by downloading the release once (301 MB). Every source is checked by bytes and
+   sha256; only the jar, `res/`, `build.txt` and `LICENSE.txt` are kept (370 MB);
+   it refuses any target under `~/forge` or `~/.forge` or outside `var/`.
+   `./tools/get-forge.sh --check` verifies what is there and changes nothing.
+   You rarely type it: `bridge/build.sh`, `make-forge-home.sh`, `play.sh` and
+   `spectate.sh` run it first, and it is a sha256 of the jar once verified.
+2. `./tools/check-forge.sh` — asserts the classes and members the bridge links,
+   prints the jar's sha256, and **asserts it and the manifest against the pin**;
+   on a mismatch it names `tools/get-forge.sh`. Every frame log's session header
+   records its engine as `forgeJarSha256`; a different hash is a different
+   engine, whatever its file is called. `FORGE_JAR=<another jar>` still runs any
+   tool against another engine (how a new release is measured) and prints
+   `UNPINNED ENGINE`.
 3. `./tools/make-forge-home.sh` (once, and again after changing `forgeJar`), then
-   `./bridge/build.sh` — or `./scripts/play.sh`, which runs `check-forge.sh` and
-   `bridge/build.sh` itself before it starts a game.
+   `./bridge/build.sh` — or `./scripts/play.sh`, which runs `get-forge.sh`,
+   `check-forge.sh` and `bridge/build.sh` itself before it starts a game.
+
+`~/forge` and `~/.forge` are never written. An install of Forge you keep there
+yourself (this machine's is the 2.0.14 the repo ran on until 2026-12-07) is
+yours and is no longer read.
 
 **Which Forge, and when it changes** (DECISIONS.md **D109**, **D110**). The engine
 moves only to an **official, tagged Forge release** — never to Forge's rolling
 `daily-snapshots` build, even when a daily already has the cards you want — and
-one engine at a time. A new release is unpacked beside the old one, under the
-repo's gitignored `var/forge-engine/<version>/`, and **never over `~/forge`**,
-which stays untouched as the rollback. The version string is not how you tell a
-release from a daily (2.0.14's own reads `-SNAPSHOT-08.08`); where the archive
-came from is, and `node tools/audit-deck.mjs <deck>` tells you whether that engine
-actually has your cards. Nothing here writes card scripts to bring a set in early
-(**D111**).
+one engine at a time. The version string is not how you tell a release from a
+daily (a release's own reads `-SNAPSHOT-…`); where the archive came from is, and
+`node tools/audit-deck.mjs <deck>` tells you whether that engine actually has
+your cards. Nothing here writes card scripts to bring a set in early (**D111**),
+and the game loads no custom card script at all (**D554**). **The next engine is
+a hand edit of `tools/forge-engine.json` from the release's real bytes, reviewed
+like code**, then the checklist in
+[`docs/research/14-engine-upgrade.md`](research/14-engine-upgrade.md) §0: audit
+the decks against it, diff its seam against the pinned one
+(`./tools/javap-seam-diff.sh`), port the bridge, run the gate, then play.
+Re-recording a committed fixture is a separate decision.
 
-**Reality Fracture is the case in point.** Forge 2.0.14 predates the set, so the
-user's pool (`decks/fra-rw-aggro.dck`, under *Decks* below) audits 19 of 50
-copies present and 31 missing — it does not play today, by decision. Forge's daily
-build of 2026-09-27 has every card, and it was measured
-([`docs/evidence/engine-upgrade.md`](evidence/engine-upgrade.md)); nothing
-was switched. The day an official release ships the set, the switch is the
-checklist in [`docs/research/14-engine-upgrade.md`](research/14-engine-upgrade.md)
-§0: fix the bridge's next-game race first, pin the release by sha256, audit the
-decks against it, diff its seam against the saved one
-(`./tools/javap-seam-diff.sh`), apply the saved bridge port
-(`docs/research/patches/`) only if the seam moved the way the daily's did, run
-the gate, then play. Re-recording a committed fixture is a separate decision.
+**Reality Fracture is the case in point.** Forge 2.0.14 predated the set, and the
+user's pool (`decks/fra-rw-aggro.dck`, under *Decks* below) waited, by decision,
+while a daily build that had every card was measured and not adopted
+([`docs/evidence/engine-upgrade.md`](evidence/engine-upgrade.md)). On 2026-12-07
+the official 2.0.16 release shipped it (and Star Trek); the switch walked report
+14's checklist (D553–D556), and the audit on 2.0.16 is 785 of 785 copies over
+`decks/*.dck` and 90 of 90 over the two Reality Fracture decks.
 
 ## Running it
 
 All commands are run from the repository root.
 
 ```bash
-./tools/check-forge.sh        # assert the jar and every class we depend on; print its sha256
+./tools/get-forge.sh          # the pinned Forge release into var/forge-engine/ (a no-op once verified)
+./tools/check-forge.sh        # assert the jar, every class we depend on and the pin; print its sha256
 ./tools/make-forge-home.sh    # idempotent: symlink res, write the profile properties,
-                              # install the corrected A.I.M. Scientists card script (D14)
+                              # empty the card overlay (the game loads no custom card script, D554)
 ```
 
 **Before you commit, run the one command that runs everything:**
@@ -199,7 +216,7 @@ checker still rejects every one-defect probe in `fixtures/negative/redaction/`
 and passes its clean controls →
 **12b**, the workshop's generated `catalog.json` against what the decks, the
 corpus and `cues.json` make → **12c**, `tools/check-engine-crash.sh`, which
-builds an engine crash on purpose (a card script the 2.0.14 jar cannot build, in
+builds an engine crash on purpose (a card script no Forge can build — the ApiType `NoSuchApiType`, D553 — in
 a scratch Forge home under `var/crash-probe/`) and asserts that `MtgTable` and
 `RecordMatch` both fail with the cause and end their frame logs in an error
 `notice` and a null `over` that never names the card (**D115**, about
@@ -443,22 +460,20 @@ side by side on GitHub's `ubuntu-latest`.
 | job | what it runs |
 |---|---|
 | `web` | `npm ci`, `npm --prefix web run build`, `npm --prefix web test` — Node 24. Hermetic as it is locally: `MTGTABLE_WS_LOGS` is unset, so the ws-log suite replays the committed fixtures, and there is no `web/public/art.json`, so every reader of it falls back to the empty index, as in a fresh checkout. Nothing calls Scryfall. |
-| `bridge` | `tools/lint-bridge-selftest.sh` and `tools/lint-bridge.sh` (no engine needed), then the pinned engine (below), `tools/check-forge.sh` and `./bridge/build.sh` — javac and its eight self-tests, on Temurin 21 |
+| `bridge` | `tools/lint-bridge-selftest.sh`, `tools/lint-bridge.sh` and `tools/get-forge-selftest.sh` (no engine needed), then the pinned engine (below), `tools/check-forge.sh` and `./bridge/build.sh` — javac and its eight self-tests, on Temurin 21 |
 | `redaction` | `check-redaction.mjs` over `fixtures/games/` and `fixtures/synthetic/`, `check-redaction-selftest.mjs`, `narrate-selftest.mjs`, `wire-drift-selftest.mjs` and `build-workshop-catalog.ts --check` — plain Node, no npm install |
 | `ml` | the whole `tools/ml` suite (gate step 12h in full) with numpy and zstandard in a venv; it fails if a numpy or zstandard test skips (D383) |
 
-**The engine in CI.** CI is the one place anything downloads Forge, and it
-downloads only what you would: the `forge-installer-2.0.14.tar.bz2` asset
-(301,832,993 bytes) of Forge's **tagged `forge-2.0.14` release** — the
-distribution `~/forge` was unpacked from, never the `daily-snapshots` build
-(D109, D110). The job checks the archive against the sha256 GitHub publishes for
-it, extracts **the jar alone**, fails unless the jar's sha256 is the pin in
-*Getting the engine* above (`3c0a7c38…8e5dd9`, 39,383,858 bytes), and points
-`FORGE_JAR` at it (hard rule 9; `config.json` is not edited). Only that jar is
-kept, in the Actions cache under a key naming the asset and both digests — never
-in git and never as an artifact. `res/` is not extracted and
-`tools/make-forge-home.sh` is not run: none of the eight self-tests boots an engine
-or reads `res/`.
+**The engine in CI.** CI gets the engine the way a checkout does: the `bridge`
+job reads the version and both digests from `tools/forge-engine.json` for its
+cache key, restores or installs `var/forge-engine/<version>/` with
+`./tools/get-forge.sh` — the tagged official release, never the `daily-snapshots`
+build (D109, D110), every byte checked against the pin — runs
+`get-forge.sh --check`, and then `check-forge.sh` with no `FORGE_JAR`, so the
+pin's own assertions run there too (D202, D556). The installed engine is kept in
+the Actions cache under a key naming the version and both digests — never in git
+and never as an artifact. `tools/make-forge-home.sh` is not run: none of the eight
+self-tests boots an engine or reads `res/`.
 
 **What stays local.** `./tools/check-all.sh` — Smoke, the recordings and the
 drift check against them, the fourteen ten-games rows, 9d and 9e, the seven
@@ -479,23 +494,20 @@ would drop it from the library without a word) or **broken** (it would take the
 game down) — from a throwaway Forge home under `var/audit-deck/`; it needs a built
 `bridge/out` and is not part of the gate.
 
-| deck | what it is | on Forge 2.0.14 |
+| deck | what it is | on Forge 2.0.16 |
 |---|---|---|
-| `decks/pacho-shield.dck` (+ `.txt` as typed) | **the deck in play**: the user's W/U S.H.I.E.L.D. deck, 40 cards, MSH + MSC | plays; D14 corrects one card |
+| `decks/pacho-shield.dck` (+ `.txt` as typed) | **the deck in play**: the user's W/U S.H.I.E.L.D. deck, 40 cards, MSH + MSC | plays (since D554 every card is Forge's own script; D14's correction was 2.0.14's) |
 | `decks/doom-legion.dck` | **the AI's deck** (match setup, D108): *Doom Legion*, 40 blue-black Marvel villains, MSH + MSC — what a bare `./scripts/play.sh` seats against you (*Choosing decks and the AI*, below). Its committed recording is `fixtures/games/villain-doom-248.jsonl` (D220), and every creature it names reads as itself in the arena (*Villain identity*, below) | plays |
 | `decks/masters-of-evil.dck`, `decks/hulk-family.dck`, `decks/wakanda.dck` | **three more AI decks** (more-villains, D116): black-red villain aggro, red-green gamma stompy and green-white go-wide, 40 cards each, MSH + MSC, every one written from `decks/specs/<deck>.json` by `tools/build-deck.ts` (Doom Legion's too). `--ai-deck` seats one; `config.json`'s default is still Doom Legion. Each has a committed recording — `fixtures/games/villain-masters-of-evil-33.jsonl`, `villain-hulk-family-261.jsonl`, `villain-wakanda-232.jsonl` (D230) — and every creature they name reads as itself in the arena (*More villain identity*, below) | play; `tools/deck-smoke.sh` plays each (not in the gate) |
-| `decks/fra-rw-aggro.dck` (+ `.txt`) | **the user's Reality Fracture pool** from the set's pre-release: red-white legends aggro, 40 main + 10 sideboard, copied from the user's own list | **does not play yet** — 19 ok, 31 missing, 0 broken. Waits for an official Forge release (D109) |
-| `docs/drafts/decks/fra-gb-leftovers.dck` | a **draft** FRA opponent for the AI: the green-black "leftovers" deck the user's own notes propose, finished to 40 with basics only (D112). Deliberately **not** in `decks/` until the user accepts it (`docs/drafts/README.md`) | does not play yet — 20 ok, 20 missing |
+| `decks/fra-rw-aggro.dck` (+ `.txt`) | **the user's Reality Fracture pool** from the set's pre-release: red-white legends aggro, 40 main + 10 sideboard, copied from the user's own list | **plays** since the switch to the official 2.0.16 release (2026-12-07, D553): 50 ok, 0 missing, 0 broken. On 2.0.14 it audited 19 ok, 31 missing |
+| `docs/drafts/decks/fra-gb-leftovers.dck` | a **draft** FRA opponent for the AI: the green-black "leftovers" deck the user's own notes propose, finished to 40 with basics only (D112). Deliberately **not** in `decks/` until the user accepts it (`docs/drafts/README.md`) | plays on 2.0.16 — 40 ok |
 | `decks/*-probe.dck` | nine probe decks: seven in the table below, plus `morph-probe` and `future-sight-probe` (*Repo layout*) | all play; each has a committed recording |
 
-Both FRA decks build **completely** — 50 of 50 and 40 of 40, every card Forge's
-own script — on Forge's `2.0.15-SNAPSHOT-09.27` daily build, which was measured
-and not adopted. On the day an official release ships the set:
+Both FRA decks build **completely** on the pinned 2.0.16 — 50 of 50 and 40 of
+40, every card Forge's own script (90 ok, 2026-12-07). To play them:
 
 ```bash
-FORGE_JAR=<release jar> node tools/audit-deck.mjs \
-    decks/fra-rw-aggro.dck docs/drafts/decks/fra-gb-leftovers.dck   # expect 90 ok
-# then, once the engine is switched (report 14 §0):
+node tools/audit-deck.mjs decks/fra-rw-aggro.dck docs/drafts/decks/fra-gb-leftovers.dck   # 90 ok
 ./bridge/run.sh mtgtable.MtgTable --transport auto --seed 7 \
     --deck decks/fra-rw-aggro.dck --ai-deck docs/drafts/decks/fra-gb-leftovers.dck
 ./scripts/play.sh --deck decks/fra-rw-aggro.dck --ai-deck docs/drafts/decks/fra-gb-leftovers.dck
@@ -522,7 +534,8 @@ engine", and each one has a committed fixture to show for it:
 | `decks/yield-probe.dck` | 22 Thallid (a mandatory upkeep trigger) | not an ask: **a repeating ability**, so the same `stack[].yieldKey` returns to the top of the stack every turn. It is what turned auto-yield's *behaviour* from a measured number into a gate assertion (`fixtures/games/human-yield-13.jsonl`, gate step 10g) |
 
 Two of the eleven ask kinds have no recording and never will in this
-configuration: `options` has **no call site anywhere** in the Forge 2.0.14 jar,
+configuration: `options` had **no call site anywhere** in the Forge 2.0.14 jar
+(amendment M22; not re-measured on 2.0.16),
 and `manipulate_list` has exactly one, gated on a preference this project sets to
 `false` because turning it on ships your whole library to the client. Both are
 documented ceilings rather than open gaps
@@ -1037,7 +1050,7 @@ the same two sets as your deck — under the `Default` profile, for three games.
 | `--deck <path>` | default `config.json`'s `match.deck`, else its top-level `deck` | default `config.json`'s top-level `deck` | your deck |
 | `--ai-deck <path>` (`--deck2` is the same flag) | default `match.aiDeck`, shipped as `decks/doom-legion.dck` | default: **a mirror of your deck** | the AI's deck. On the bridge, `--deck2` and `--ai-deck` naming two different files is an error |
 | `--mirror` | the AI plays a copy of your deck, whatever `match.aiDeck` says | — (leave `--ai-deck` out) | a mirror match |
-| `--ai-profile <name>` | default `match.aiProfile`, else `Default` | default `Default` | one of the `.ai` files in `forge-home/res/ai/`: `Default`, `Cautious`, `Reckless` or `Experimental`, in any case. Any other name is refused before the engine starts, with the list |
+| `--ai-profile <name>` | default `match.aiProfile`, else `Default` | default `Default` | one of the `.ai` files in `forge-home/res/ai/`: `Default`, `Cautious`, `Reckless`, `Experimental`, `Hard` or `Hardest` on Forge 2.0.16 (the engine's list is the list, D553; the names are Forge's file names, not difficulties), in any case. Any other name is refused before the engine starts, with the list |
 | `--games <n>` | after `--`; default `match.games`, else 3 | default 1 | how many games the match is |
 
 A flag beats `config.json`, and a flag typed after `--` (which goes to
@@ -1457,9 +1470,10 @@ The recordings go to `var/spectate/` (gitignored) beside the recorder's own outp
 (`<name>.log`), each checked by `tools/check-redaction.mjs` as soon as it is
 finished. They are served **only by the dev server**, at `/spectate/<name>.jsonl`,
 so any of them replays later from `npm --prefix web run dev` with
-`/?replay=spectate/<name>.jsonl#arena`. The profiles are Forge's four `.ai` files
-(`Default`, `Cautious`, `Reckless`, `Experimental`) — sets of heuristics, not a
-difficulty (**D107**). The recorder underneath is `mtgtable.RecordMatch`, which
+`/?replay=spectate/<name>.jsonl#arena`. The profiles are Forge's six `.ai` files on 2.0.16
+(`Default`, `Cautious`, `Reckless`, `Experimental`, `Hard`, `Hardest`) — sets of
+heuristics, not a difficulty (**D107**); `Hard` and `Hardest` are Forge's file
+names, shown as they are (D553). The recorder underneath is `mtgtable.RecordMatch`, which
 also takes `--profile`, `--ai-profile`, `--match` and `--pace` directly.
 
 #### Tier 2 — the creatures, the land and the spells, manifested
@@ -2676,15 +2690,16 @@ mtg-table/
                              engine READS the auto-yield store rather than that the
                              bridge wrote it (gate step 10g, --require-yield-repeat)
   decks/fra-rw-aggro.dck     the user's Reality Fracture (FRA) pool, 40 + 10 sideboard,
-                             plus .txt. Does NOT play on Forge 2.0.14 (19 ok, 31 missing);
-                             it waits for an official Forge release (D109)
+                             plus .txt. Plays on Forge 2.0.16 (50 ok; on 2.0.14 it
+                             waited, 19 ok, 31 missing, until an official release, D109)
 
   docs/
     protocol.md              the living spec of the wire protocol and the frame log
     guides/java-for-typescript-people.md   the Java the bridge actually uses
     research/*.md            the fourteen reports this plan rests on (12 and 13 are
                              Tier 2's: the asset landscape, and the plan; 14 is the
-                             engine: why Forge stays 2.0.14, and the day's checklist)
+                             engine: why Forge stayed 2.0.14, and the day's checklist,
+                             walked for 2.0.16 on 2026-12-07)
     research/patches/        the bridge port to Forge's 2.0.15-SNAPSHOT-09.27 daily
                              build and the javap seam diff it answers to. A PATCH, not
                              applied: it compiles only against that engine (D109)
@@ -2888,8 +2903,10 @@ mtg-table/
   tools/
     config.sh                sourced by the other scripts; reads config.json / $FORGE_JAR;
                              forge_home_make: a gate job's or a ten-games row's own Forge home
-    check-forge.sh           assert jar + every class we depend on; print sha256
-    make-forge-home.sh       symlink, profile properties, custom-card overlay
+    check-forge.sh           assert jar + every class we depend on + the pin; print sha256
+    forge-engine.json        (D556) the engine pin: one official Forge release, by bytes
+    get-forge.sh             (D556) installs the pin under var/forge-engine/<version>/
+    make-forge-home.sh       symlink, profile properties, an emptied card overlay (D554)
     README.md                every script here in one table: what it does, in the gate?,
                              needs the engine?
     lint-bridge.sh           grep lint over bridge/src and tools/**/*.java: the banned
@@ -3047,14 +3064,15 @@ mtg-table/
                              node tools/narrate-selftest.mjs --write-golden
 
   forge-home/
-    res -> ~/forge/res       symlink, gitignored
+    res -> var/forge-engine/2.0.16/res   symlink, gitignored
     forge.profile.properties generated by make-forge-home.sh (absolute paths), gitignored
-    custom-cards/            committed card-script overrides, copied into
-                             var/forge/custom/cards/ by make-forge-home.sh (D14)
+                             (no custom-cards/: the game loads no custom card script, D554)
 
   var/                       gitignored: Forge's redirected profile, logs, frame logs;
                              (D90) var/cards/ -- the card index, the bulk file, the set
-                             syncs and icons, and the image cache
+                             syncs and icons, and the image cache; (D556)
+                             var/forge-engine/<version>/ -- the pinned Forge release,
+                             installed and verified by tools/get-forge.sh
                              images/<scryfallId>/<size>[.back].<ext> (D93)
   scripts/play.sh            M3/M6: check-forge -> build -> the ws bridge -> /health ->
                              vite.  Defaults to --games 3 --keep-open (M6);
@@ -3085,7 +3103,7 @@ mtg-table/
 | [`docs/research/09-arena-tier1-plan.md`](research/09-arena-tier1-plan.md) | M7 Tier 1: the arena's spec — the offset model, the cue table, the camera, the performance budget. |
 | [`docs/research/12-arena-tier2-assets.md`](research/12-arena-tier2-assets.md) | M7 Tier 2's asset landscape: which packs are really CC0, what is inside the files, the gltf-transform pipeline, and the two drei traps. |
 | [`docs/research/13-arena-tier2-plan.md`](research/13-arena-tier2-plan.md) | M7 Tier 2's plan, written against the Tier 1 code: the manifestation stage, the pose-versus-cue rule, the clip lane, the evenings T0–T14. |
-| [`docs/research/14-engine-upgrade.md`](research/14-engine-upgrade.md) | Engine and sets: why mtg-table stays on Forge 2.0.14 until an official release ships Reality Fracture (a card-script overlay on 2.0.14 fails the deck; a port to the daily build was ruled out by the user), the bridge and gate defects the two spikes found, and §0, the checklist for the day. [`docs/evidence/engine-upgrade.md`](evidence/engine-upgrade.md) is what was measured; report 08 §9 is the FRA deck card by card. |
+| [`docs/research/14-engine-upgrade.md`](research/14-engine-upgrade.md) | Engine and sets: why mtg-table stayed on Forge 2.0.14 until an official release shipped Reality Fracture (a card-script overlay on 2.0.14 fails the deck; a port to the daily build was ruled out by the user), the bridge and gate defects the two spikes found, and §0, the checklist for the day — walked on 2026-12-07 for 2.0.16 (D553–D556, its header note). [`docs/evidence/engine-upgrade.md`](evidence/engine-upgrade.md) is what was measured; report 08 §9 is the FRA deck card by card. |
 | [`docs/research/15-art-direction.md`](research/15-art-direction.md) | Art direction: why the figures read "dull and bare" beside the card art, the comic look (cel bands, ink, halftone, a contact shadow, a stage) and the spike that measured it, the motion and geometry vocabularies, an art-derived palette, Tier 3's measured feasibility, and §9's three lanes. Lane LOOK built §9.1 (**D137–D146**), Lane MOTION §9.2 (**D147–D155**) and Lane BODIES §9.3 (**D156–D165**); [`docs/evidence/look.md`](evidence/look.md), [`docs/evidence/motion.md`](evidence/motion.md) and [`docs/evidence/bodies.md`](evidence/bodies.md) are what was measured. |
 | [`docs/evidence/`](evidence) | What was actually run, with real numbers — `m4-board.md` is the board: measured geometry, the live games, the arrows, the keyboard, and the gate run that closed M4. M5 is three files: `m5-probes.md` (the probe decks, which ask kinds the engine can actually reach, and the two unreachability proofs), `m5-board.md` (the board half: the picker rule with its census, the mana pips, the zone browsers, the band strip) and `m5-fixes.md` (two verification passes, thirteen findings, each with its reproduction). M6 is two: `m6-engine.md` (the session that outlives `over`, the five acts with the state each changed, the `sideboard` recording, the gate's new 9d and 10g) and `m6-board.md` (the dots going live, Pass-To, auto-yield, Undo, New Game, `Space` following the engine's focus). M7 is `m7-arena.md` (Tier 1) and `m7-tier2.md` (Tier 2's first slice: the figure census, the clip lane, the terrain, the auras, the stack, the bench on SwiftShader and on the GTX 1080, the live game), then `m7-tier2-slice2.md` (the humanoids, the death, the camera views), `m7-tier2-slice3.md` (per-card identity) and `m7-tier2-slice4.md` (the proportioned bodies, the costumes and the duelists). `card-library.md` is the card library and the `#cards` browser: the real build, the measured request rates, the images, the queries and their latency, the search false negatives the review found and their fix. `workshop.md` is the workshop: what it is made of, the tests (every rehearsal of every card through the real queue, the meter against `prop-raster.ts` pixel for pixel), the drawn heights, the build, the screenshots, the fix pass and the rebase onto slice 4. `engine-upgrade.md` is the engine question: the overlay and snapshot spikes, the three deck audits, the saved port's checks and the draft opponent's games. `hardening.md` is the 2026-09-27 small-defect pass: step 6 under load (the loaded re-recordings and why neither the byte diff nor the multiset survives them), the `newGame` race and its forced reproduction, the engine crash, and the four smaller fixes, each with its negative control. `narrate.md` is the frame-log narrator: what it reads and why the events and not only the snapshots, the golden files, a whole villain game told as a story, the hidden-information checks and their five negative controls, and the client logs. `story.md` is the `#story` page: the CLI's byte-identity across the move to one module, the page's corpus sweep and its control, the screenshots (g1 mid-game, a spectated game followed live), the cursor across views, and the build. `look.md` is Lane LOOK, the comic look: the merge onto `f6bad35`, the verification pass, the draw-call census, the frame times on the GTX 1080 and SwiftShader against the hologram, every identity prop read under the ink from both seats, the stage's tones and the pictures. `motion.md` is Lane MOTION, the comic motion: the merge onto LOOK's tip, the lane's A/B (comic FX off is the old film, op for op), the stars kept off the bodies, the speed lines beside them, frame times and pictures. `bodies.md` is Lane BODIES: resting poses, hair, faces, draped coats and the art's palette — the merge onto MOTION's tip first (the tapped mount, each palette gate removed in turn, the face and the identity raster on LOOK's seats, the bench and the `g1`@355 census), then the lane's three fix passes. |
 

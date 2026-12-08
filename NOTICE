@@ -18,30 +18,33 @@ mtg-table uses Forge as its rules engine and AI opponent.
     Project:  Card-Forge/forge
     Source:   https://github.com/Card-Forge/forge
     Licence:  GNU General Public License v3.0 or later (GPL-3.0-or-later)
-    Version:  2.0.14 (installed locally by the user; jar manifest reads
-              "2.0.14-SNAPSHOT-08.08"; forge-gui-desktop-2.0.14-jar-with-
-              dependencies.jar, 39,383,858 bytes, sha256
-              3c0a7c385b9207e593fe149255e00d1cd7e556809f138568d07e3828b78e5dd9).
-              This is the only Forge build mtg-table runs. It moves to a newer
-              Forge only when an official Forge release is available, never to a
-              daily development snapshot (DECISIONS.md D109, D110).
+    Version:  2.0.16, the official tagged release forge-2.0.16 (jar manifest
+              reads "2.0.16-SNAPSHOT-11.11"; forge-gui-desktop-2.0.16-jar-with-
+              dependencies.jar, 32,204,893 bytes, sha256
+              16b954c64eeb8444e99b109d91ec9c57ca394a0a07041b01b83b268e92d81a75;
+              tools/forge-engine.json is the pin). This is the only Forge build
+              mtg-table runs. It moves to a newer Forge only when an official
+              Forge release is available, never to a daily development snapshot
+              (DECISIONS.md D109, D110; docs/decisions/D553 and D556 for 2.0.16).
 
 How it is used:
 
   * Forge is used UNMODIFIED. mtg-table contains no Forge source code and applies
-    no patches to Forge. (docs/research/patches/ holds a patch to mtg-table's OWN
-    bridge, saved for a future Forge release and not applied; it changes no Forge
-    file.)
+    no patches to Forge. (docs/research/patches/ holds patches to mtg-table's OWN
+    bridge and workflow, kept as history; they change no Forge file.)
   * Forge is a compile-time and runtime dependency only. The bridge in bridge/
-    compiles against, and runs on, a Forge jar that is already installed on the
-    user's machine (default:
-    ~/forge/forge-gui-desktop-2.0.14-jar-with-dependencies.jar).
+    compiles against, and runs on, the Forge jar of the official release, which
+    tools/get-forge.sh downloads on the user's machine from Forge's own release
+    page (https://github.com/Card-Forge/forge/releases, tag forge-2.0.16), checks
+    against the sha256 in tools/forge-engine.json and unpacks under the
+    gitignored var/forge-engine/2.0.16/ (default config.json forgeJar:
+    var/forge-engine/2.0.16/forge-gui-desktop-2.0.16-jar-with-dependencies.jar).
     The jar path is read from config.json or the FORGE_JAR environment variable.
   * This repository NEVER redistributes Forge. The Forge jar, Forge's res/ tree,
     Forge's cardsfolder card scripts, Forge's editions files and Forge's skin art
     are not committed here and are not shipped in any build output. *.jar is
-    gitignored; forge-home/res is a symlink into the user's own Forge install and
-    is gitignored.
+    gitignored, and so is var/; forge-home/res is a symlink to the res/ of the
+    release installed under var/forge-engine/ and is gitignored.
   * mtg-table's Java bridge implements Forge interfaces (forge.gui.interfaces.IGuiBase,
     forge.gamemodes.match.AbstractGuiGame) on the same classpath, in the same JVM.
     That makes mtg-table a derivative work of Forge, which is why the whole of this
@@ -49,7 +52,7 @@ How it is used:
 
 Forge bundles its own third-party dependencies inside that jar (Netty, Jetty,
 Guava, XStream, JGraphT, tinylog, Sentry and others), each under its own licence.
-Those licences are carried by the Forge distribution the user installed; mtg-table
+Those licences are carried by the Forge distribution the user downloads; mtg-table
 neither redistributes nor relicenses them.
 
 Forge is not affiliated with Wizards of the Coast. Neither is mtg-table.

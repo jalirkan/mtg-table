@@ -16,17 +16,18 @@ the repository, and a picture of a game would carry it. Run a replay (`npm --pre
 
 ## Quickstart
 
-You need Ubuntu (or a similar Linux), an OpenJDK 21 **JRE** (no JDK, Maven or Gradle), Node 24, and your own
-install of **Forge 2.0.14**: Forge's `.tar.bz2` distribution extracted as-is into `~/forge`, with
-`forge-gui-desktop-2.0.14-jar-with-dependencies.jar` and `res/` side by side. This repository never downloads or
-ships Forge; it is pinned to that one build by sha256 (`3c0a7c38…8e5dd9`, the full hash in the
-[handbook](docs/handbook.md#getting-the-engine)). If yours is elsewhere, edit `forgeJar` in `config.json` or export
-`FORGE_JAR`.
+You need Ubuntu (or a similar Linux), an OpenJDK 21 **JRE** (no JDK, Maven or Gradle), Node 24, `curl`, and
+about 670 MB of disk for the engine the first time. The engine is **Forge 2.0.16**, the official tagged release,
+pinned by sha256 in [`tools/forge-engine.json`](tools/forge-engine.json): `./tools/get-forge.sh` downloads that
+release once (or hard-links it from another checkout on the same disk), checks every byte against the pin and
+unpacks it into the gitignored `var/forge-engine/2.0.16/`; the build and `play.sh` run it for you. This repository
+never commits or ships Forge, and never writes inside an install of your own.
 
 ```bash
 npm --prefix web ci              # the board's dependencies
+./tools/get-forge.sh             # once: the pinned Forge release into var/forge-engine/ (the build would do it too)
 ./tools/make-forge-home.sh       # once: a Forge home under var/, so ~/.forge is never touched
-./tools/check-forge.sh           # must print the pinned sha256
+./tools/check-forge.sh           # must say the jar is the pinned engine
 ./bridge/build.sh                # the lints, javac (from the JRE) and the bridge's self-tests
 ./scripts/play.sh                # the bridge and the board: open the URL it prints
 ./scripts/play.sh --arena        # the same game, in 3D
