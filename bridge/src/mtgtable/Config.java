@@ -175,8 +175,10 @@ public final class Config {
      * config.json, matching {@code tools/config.sh}, so a one-off run against a
      * different engine build needs no edit.  In config.json a LEADING
      * {@code ~/} is the home directory ({@code user.home}) and nothing else is
-     * expanded (D516: the committed default is {@code ~/forge/<jar>}, so the
-     * file names no one's machine).
+     * expanded (D516); any other relative path is the repo root's (D556: the
+     * committed value is the pinned engine's
+     * {@code var/forge-engine/<version>/<jar>}, so the file names no one's
+     * machine).
      */
     public File forgeJar() {
         final String env = System.getenv("FORGE_JAR");

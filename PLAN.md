@@ -12093,6 +12093,19 @@ decks (`tools/audit-deck.mjs`, 2026-12-07); `decks/fra-rw-aggro.dck` passes `too
 redaction PASS) and D556's (the real release installed and verified, the pin's failures each shown, its own gate
 run on 2.0.14 before the switch). `~/forge` (the owner's 2.0.14 install) and `~/.forge` were never written.
 
+**The review** (an independent skeptic, no blockers): its findings in `tools/get-forge.sh` were fixed (a symlink in
+a source checkout or an installed tree is refused and fails `--check`; `var/` must resolve inside the checkout or to
+another checkout's `var/`; the quick path counts `res/`), the gate refuses an unpinned engine unless
+`GATE_UNPINNED_OK=1`, and D553 point 10 and D555 point 1 were made consistent with the code. Written down, not fixed
+here:
+
+- **The D507 ghost control proves the guard, no longer the engine bug**: 2.0.16's cast paths leave no ghost card,
+  so 12l's negative control constructs its ghosts (D553 point 14); the bug it was written for is not reproduced.
+- **Whether the living recordings reach the villain cards**: the arena's traits census over the re-recorded games
+  showed 48 identities and many villain rows never reached — a coverage question for the next recording pass.
+- **GitHub CI has not run on this lane**: it runs when `main` is pushed (the user's), so the workflow's half of the
+  switch (D556) is proved by its test and the local gate only until then.
+
 It closes engine and sets' 5, 9 and 10, makes its 12 partly done and answers what its 1 asked of the switch ([the
 list](#fu-engine)), and adds its own list of six:
 

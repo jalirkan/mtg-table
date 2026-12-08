@@ -996,9 +996,9 @@ export class Runner {
       if (repo === 'mtg-table') {
         lines.push(
           // D556: the engine config.json pins, installed under var/forge-engine/<version>/ (lane 1's var/, which every
-          // other lane links to) before anything reads it: a copy from Justin's checkout when it has a verified one
+          // other lane links to) before anything reads it: a copy from the home checkout (homeRepos['mtg-table']) when it has a verified one
           // (hard links, the same disk), else the pinned URL.  A no-op once verified, and while config.json names
-          // ~/forge/...; a commit from before D556 has no get-forge.sh and skips it.
+          // a jar other than the pin's; a commit from before D556 has no get-forge.sh and skips it.
           `if [ -x tools/get-forge.sh ]; then ./tools/get-forge.sh --if-pinned${home ? ` --from ${q(home)}` : ''}; fi`,
           // forge-home/res must be the res/ beside the jar THIS commit's config.json names: once one commit ran on one
           // engine, a commit on the other must not boot its jar over the first one's card scripts (D556).

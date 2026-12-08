@@ -80,6 +80,7 @@
 **`sideboard` ask**, which needs a session that survives `over`
 **eight fresh `--transport ws` servers** — the `ws-smoke` doorstep test (10a), its
 **three games back to back over one socket** (`--games 3 --comfort`), which is
+**The gate runs on the pinned engine or not at all** (D556, the review): it
 **The gate's ports are not the live ones:** `WSPORT` defaults to **9644**, so a
 **`GATE_ONLY="<job> …"` runs those jobs alone** (**D291**), over a build you
 **Adding a step is adding a JOB** (D129): a function that prints its own `===`
@@ -416,6 +417,7 @@ span: eight fresh `--transport ws` servers
 span: three games back to back over one socket
 span: It plays `decks/yield-probe.dck`
 span: Since the 2026-09-27 hardening pass 10g's server runs with `MTGTABLE_HOLD_GAME_END_MS=2000`
+span: The gate runs on the pinned engine or not at all
 span: The gate's ports are not the live ones:
 span: `GATE_ONLY="<job> …"` runs those jobs alone
 span: Adding a step is adding a JOB

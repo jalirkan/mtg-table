@@ -29,8 +29,9 @@ depends on what is lying around in `var/` is not a test.
 `fixtures/games/` is the **living** corpus: recorded on the pinned engine (Forge
 2.0.16), and read by everything that compares with the engine or sweeps the
 corpus — the gate's drift steps, `check-redaction.mjs` over the fixtures, the
-render-every-fixture tests, the eval and narrator goldens, the corpus statistics,
-the workshop catalog. `fixtures/games-2.0.14/` is **frozen**: the 22 recordings
+2D board's, caption's, story's, `fixtures`, `playable` and `workshop` tests, the
+eval and narrator goldens, the corpus statistics, the workshop catalog; the
+arena's hidden-information and does-not-throw sweeps read both corpora. `fixtures/games-2.0.14/` is **frozen**: the 22 recordings
 that were `fixtures/games/` before the switch, byte for byte `main`'s at
 `2cad9fe9e`, made on Forge 2.0.14. It is read only by the tests that pin
 particular frames or games — through `web/test/corpus.ts` (`FROZEN_GAMES`,

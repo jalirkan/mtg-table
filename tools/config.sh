@@ -118,8 +118,9 @@ forge_pinned_jar() {
 # forge_jar_is_pinned -- true when the jar in use is config.json's (no
 # override) and config.json names the pinned engine's path.  This is the one
 # switch that turns the pin on (tools/check-forge.sh's assertions,
-# tools/get-forge.sh --if-pinned): today's config.json names ~/forge/... and the
-# pin stays off until the switch commit points forgeJar at var/forge-engine/.
+# tools/get-forge.sh --if-pinned, the gate's refusal): on since the switch to
+# Forge 2.0.16 (D553), when config.json's forgeJar became var/forge-engine/...;
+# a config.json naming any other jar turns it off.
 forge_jar_is_pinned() {
   local p
   forge_jar_overridden && return 1

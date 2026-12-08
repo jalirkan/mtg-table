@@ -18,9 +18,12 @@ three premises that 2.0.16's legal behaviour breaks.
 1. **`fixtures/games/` is the living corpus, and it is 2.0.16's.** All 22 recordings are re-recorded at their own
    seeds and flags (the recipes below), after D553's bridge changes (undo, replays, setYield, the priority Cancel's
    `Undo (n)`) and D554. Every reader that compares against the engine or sweeps the corpus reads it: gate step 6 and
-   the drift steps, `check-redaction.mjs` over the fixtures, the render-every-fixture tests, the eval golden
-   (`tools/ml/eval_golden.py`), the narrator's golden, the workshop catalog and the corpus statistics. All 22 pass
-   `check-redaction.mjs` with no flags.
+   the drift steps, `check-redaction.mjs` over the fixtures, the eval golden (`tools/ml/eval_golden.py`), the
+   narrator's golden, the workshop catalog and the corpus statistics; among the web tests, the 2D board's, the
+   caption's, the story page's, `fixtures`, `playable` and `workshop`. The 3D arena's hidden-information sweeps and
+   its does-not-throw sweeps read **both** corpora; its frame-pinned tests and two negative controls read the frozen
+   one (point 2). All 22 pass `check-redaction.mjs` with no flags. *(Corrected 2026-12-07 after the lane's review:
+   this point first said "the render-every-fixture tests" read the living corpus, which for the arena was false.)*
 2. **`fixtures/games-2.0.14/` is the frozen corpus**: the 22 files of `main` at `2cad9fe9e`, copied from the blobs
    (`git show`), each sha256 equal to main's. Never re-recorded, never added to; its README says so. It is read by
    the web tests that pin particular frames or games, through `web/test/corpus.ts` (`FROZEN_GAMES`, `FROZEN_DIR`,

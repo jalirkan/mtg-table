@@ -226,6 +226,14 @@ against golden counts, a release built from it clean and byte-identical twice, a
 failing on each planted machine path, name and rules text; and, since **D538**, `agreement.py`'s read of the label
 probe's rows, over rows its test writes itself; a second or two) → `npm run build && npm test`.
 `SKIP_TEN=1` skips 9c, about six of the serial gate's fifteen minutes.
+**The gate runs on the pinned engine or not at all** (D556, the review): it
+refuses to start when `forge_jar_is_pinned` is false — a `FORGE_JAR` left in
+the shell naming another jar, or a `config.json` naming one — unless
+`GATE_UNPINNED_OK=1` says the run measures another engine on purpose, and the
+first line of the console and of `gate.log` names the engine either way
+(`check-all: engine: pinned Forge …` or `… UNPINNED …`). No merge stands on an
+unpinned run. A `FORGE_JAR` holding the pinned jar's own path is pinned (the
+check compares files), so nothing the repo itself runs trips it.
 **The gate's ports are not the live ones:** `WSPORT` defaults to **9644**, so a
 parallel gate's step 10 takes 9644..9654 and 9662, clear of 8642..8646 (the
 bridge, the coach helper, the draft room, the lab runner's status server and the
