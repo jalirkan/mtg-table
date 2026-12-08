@@ -59,94 +59,94 @@
  * sec  lines      what is there, and its members (line)
  *                 thread | lock | governed by
  * ---  ---------  --------------------------------------------------------------
- * -    221-263    the class comment, then the class declaration (262): the three
+ * -    225-268    the class comment, then the class declaration (267): the three
  *                 rules this file is written to -- a push touches only getId() on a
  *                 view; only the game thread may block; no thread of ours is named Game*
  *                 - | - | report 07 section 2.5, hard rules 2 and 3
- * -    264-1003   construction and injected wiring: the constructor (656),
- *                 setHostedMatch (676), setSession (681), setLogFactory (691),
- *                 awaitGameEnd (825) and awaitGameStart (830) with their await
- *                 (857), the run summary's counters from unimplemented (874) to
- *                 refreshesSkipped (996)
+ * -    269-1014   construction and injected wiring: the constructor (667),
+ *                 setHostedMatch (687), setSession (692), setLogFactory (702),
+ *                 awaitGameEnd (836) and awaitGameStart (841) with their await
+ *                 (868), the run summary's counters from unimplemented (885) to
+ *                 refreshesSkipped (1007)
  *                 MAIN | LIFE, for the game counters | report 07 section 3; D44
- * -    1004-1193  frame emission: emit (1015), logC2s (1098), envelope (1134),
- *                 notice (1161), unimpl (1182), fired (1190)
+ * -    1015-1204  frame emission: emit (1026), logC2s (1109), envelope (1145),
+ *                 notice (1172), unimpl (1193), fired (1201)
  *                 whichever thread emits: GAME (`state`), EDT (`input`, notices),
  *                 IO, MAIN (game 1's `hello_ok`), and BG in the build | LOG, taken
- *                 at 1053 and 1118, with `over` re-checked under it at 1074 and 1119 |
+ *                 at 1064 and 1129, with `over` re-checked under it at 1085 and 1130 |
  *                 protocol sections 1 and 8.4: `over` is terminal (OverRaceSelfTest)
- * 1    1194-1413  openView, the wiring hook: openView (1206), seedPhaseStops (1298),
- *                 resetForGame (1353), the one reset hook between games
+ * 1    1205-1425  openView, the wiring hook: openView (1217), seedPhaseStops (1309),
+ *                 resetForGame (1364), the one reset hook between games
  *                 game 1: MAIN, the caller of HostedMatch.startMatch; later games:
  *                 EDT, from an `act: newGame` | LIFE; `deferred` and INPUT inside the
  *                 reset | report 07 section 4.1; D44 and amendment M38; D38
- * 2    1414-1777  handleGameEvents, THE snapshot hook: handleGameEvents (1434),
- *                 flushState (1449), OutcomeWatcher (1539), FinishWatcher (1561),
- *                 engineFinished (1577), the test hooks (1601-1709), captureOutcome
- *                 (1723; its hop is at 1729, tagged D39)
+ * 2    1426-1790  handleGameEvents, THE snapshot hook: handleGameEvents (1446),
+ *                 flushState (1461), OutcomeWatcher (1552), FinishWatcher (1574),
+ *                 engineFinished (1590), the test hooks (1614-1722), captureOutcome
+ *                 (1736; its hop is at 1742, tagged D39)
  *                 GAME; a batch that arrives on any other thread is buffered in
- *                 `deferred` (1437-1442); engineFinished runs on the EDT | `deferred`'s
+ *                 `deferred` (1449-1454); engineFinished runs on the EDT | `deferred`'s
  *                 monitor; LOG through emit | hard rule 3, D5; D114 (FinishWatcher);
  *                 D39 (the hop); amendments M4 and M11
- * 3    1778-2174  the input path: InputState (1783), engineInput (1848),
- *                 mutateInput (1873), inputBody (1889), showPromptMessage (2000),
- *                 updateButtons (2015), setSelectables (2038), setHighlighted (2064),
- *                 setCard (2100), peekInput (1986, M65 / M66's InputPeek read) and the
- *                 rest of the prompt pushes
+ * 3    1791-2233  the input path: InputState (1796), engineInput (1864),
+ *                 mutateInput (1889), inputBody (1905), showPromptMessage (2016),
+ *                 updateButtons (2031), setSelection (2090, D553) and its zone hint
+ *                 (2129), setCard (2159), peekInput (2002, M65 / M66's InputPeek
+ *                 read) and the rest of the prompt pushes
  *                 Forge pushes from the EDT, from GAME and from the thread of a click
- *                 | INPUT (1878-1885); the push goes out after it is released
- *                 (1886) | D22 (inputGen), amendment M42 (inputSeen), protocol
+ *                 | INPUT (1894-1901); the push goes out after it is released
+ *                 (1902) | D22 (inputGen), amendment M42 (inputSeen), protocol
  *                 section 4
- * 4    2175-2347  the other pushes: updateCurrentPlayer (2185, AbstractGuiGame's
- *                 own abstract member), the overlays, message (2236), showErrorDialog
- *                 (2242), finishGame (2248), engineCrashed (2270), afterGameEnd
- *                 (2283), emitOver (2300)
+ * 4    2234-2410  the other pushes: updateCurrentPlayer (2244, AbstractGuiGame's
+ *                 own abstract member), the overlays, message (2299), showErrorDialog
+ *                 (2305), finishGame (2311), engineCrashed (2333), afterGameEnd
+ *                 (2346), emitOver (2363)
  *                 mostly the EDT; engineCrashed on the dying Game-n thread; emitOver
  *                 on whichever thread saw the outcome | `this`, so `over` goes out
  *                 once; LIFE, for games finished | amendments M4 and M11; D114; D115
- * 5    2348-2460  openZones / tempShowZones, hints and not questions: tempShowZones
- *                 (2362), openZones (2378), restoreOldZones (2399), hideZones (2405),
- *                 the zone-hint helpers (2410-2459)
+ * 5    2411-2484  openZones, a hint and not a question: openZones (2436), the
+ *                 zone-hint helpers (2454-2483); on 2.0.16 the other zone members
+ *                 are gone and setSelection carries the selection's zones (D553)
  *                 EDT (openZones sometimes GAME) | INPUT, through engineInput |
  *                 protocol section 4.3
- * 6    2461-2484  phase stops: isUiSetToSkipPhase (2471), asked on every step (and
+ * 6    2485-2508  phase stops: isUiSetToSkipPhase (2495), asked on every step (and
  *                 M64's one-step stop at the end step a yield reached)
  *                 GAME | none (a ConcurrentHashMap) | D19, D38
- * 6b   2485-2775  the comfort snapshot, M6's four answers, M61's and M63's: Snap.Comfort
- *                 (2494), playableNow (2543), activatableNow (after it), stopNames (2496), activeYieldJson (2527),
- *                 undoStateJson (2531), rawYieldKey (2720; lint rule 4b's one tagged
- *                 key read is at 2721), handleFor (2725), standingYield (2750)
+ * 6b   2509-2792  the comfort snapshot, M6's four answers, M61's and M63's: Snap.Comfort
+ *                 (2518), playableNow (2567), activatableNow (after it), stopNames (2520), activeYieldJson (2551),
+ *                 undoStateJson (2555), rawYieldKey (2744; lint rule 4b's one tagged
+ *                 key read is at 2745), handleFor (2749), standingYield (2774)
  *                 GAME, inside Snap.state | none | D41, D42, D413, D420
- * 7    2776-3960  the ask path: ask (2794), decode (2852), askChecked (2895, M68), the option writers
- *                 (2935-3038), then the blocking members: getAbilityToPlay (3042)
- *                 and its asynchronous menu (3119-3328; its hop is at 3182, tagged
- *                 D22; M69's lone-ability menu at 3064), confirm (3331), getChoices (3431), order (3477),
- *                 chooseSingleEntityForEffect (3541), assignCombatDamage (3627),
- *                 assignGenericAmount (3757), manipulateCardList (3887), sideboard
- *                 (3938) and the rest
+ * 7    2793-3979  the ask path: ask (2811), decode (2869), askChecked (2912, M68), the option writers
+ *                 (2952-3055), then the blocking members: getAbilityToPlay (3059)
+ *                 and its asynchronous menu (3136-3347; its hop is at 3201, tagged
+ *                 D22; M69's lone-ability menu at 3081), confirm (3350), getChoices (3450), order (3496),
+ *                 chooseSingleEntityForEffect (3560), assignCombatDamage (3646),
+ *                 assignGenericAmount (3776), manipulateCardList (3906), sideboard
+ *                 (3957) and the rest
  *                 GAME, which parks until the answer comes; getAbilityToPlay arrives
  *                 on the EDT and hops (D22) | LOG while the ask is numbered
- *                 (2837-2845); none while parked | protocol sections 5 and 5.4 (null
+ *                 (2854-2862); none while parked | protocol sections 5 and 5.4 (null
  *                 is always an answer); D15, D24; D20, D22
- * 8    3961-4909  the inbound path, acts: onAct (3966), applyAct (3993), concede
- *                 (4116), setPhaseStop (4312), newGame (4414), yieldTo (4482) with
- *                 M64's yieldToEndStepOrOpponent (4557) and EndStepWatcher (4619, GAME),
- *                 setYield (4725), refreshState (4817; its hop is at 4826, tagged
- *                 D39), refreshSnapshot (4850), enginePausedForSeat (4898)
+ * 8    3980-4929  the inbound path, acts: onAct (3985), applyAct (4012), concede
+ *                 (4135), setPhaseStop (4331), newGame (4433), yieldTo (4501) with
+ *                 M64's yieldToEndStepOrOpponent (4576) and EndStepWatcher (4638, GAME),
+ *                 setYield (4744), refreshState (4836; its hop is at 4845, tagged
+ *                 D39), refreshSnapshot (4869), enginePausedForSeat (4918)
  *                 onAct on IO; applyAct and every act on the EDT; refreshSnapshot on
  *                 a second Game-n worker | LOG, for the act's c2s line | D17, D39,
  *                 D41, D42, D114, amendment M8
- * 8b   4910-5285  the acts that write the engine from the EDT, then answers, resync
- *                 and disconnect: notNow (4930), engineFacts (4975), GuardFeeds (4984),
- *                 pressOk (5027), onAnswer (5047), onResync (5082), onDisconnect (5137),
- *                 close (5156); D448's abandonForAbsentSeat (5204), its pure check
- *                 abandonRefusal (5245), newGameAfterAbandon (5275)
+ * 8b   4930-5333  the acts that write the engine from the EDT, then answers, resync
+ *                 and disconnect: notNow (4950), engineFacts (4995), GuardFeeds (5004),
+ *                 pressOk (5047), passPriority (5068, D553), onAnswer (5088), onResync (5123),
+ *                 onDisconnect (5178), close (5197); D448's abandonForAbsentSeat (5245), its
+ *                 pure check abandonRefusal (5286), newGameAfterAbandon (5323)
  *                 notNow and pressOk on the EDT; onAnswer, onResync and onDisconnect
  *                 on IO; D448's pair on MAIN, posting to the EDT | none of its own:
  *                 volatile reads and atomics (a frame written here takes LOG in emit or
  *                 logC2s) | D136, amendment M48; D27, amendment M42; D24; D448, M70
- * 9    5286-5342  answer coercion: asInt (5298), asBool (5302), asIntArray (5306),
- *                 asIntMap (5310), indexOfIdentity (5315), actBody (5320); the
+ * 9    5334-5390  answer coercion: asInt (5346), asBool (5350), asIntArray (5354),
+ *                 asIntMap (5358), indexOfIdentity (5363), actBody (5368); the
  *                 rest of it lives in Ask.java
  *                 any thread (pure functions) | none | protocol section 5.3
  */
