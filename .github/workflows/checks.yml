@@ -189,10 +189,10 @@ jobs:
         run: node tools/decisions.mjs check
       - name: decisions-selftest.mjs
         run: node tools/decisions-selftest.mjs
-      # Gate step 2c (D516, D557): no tracked file names a home folder, the owner's
-      # names (tools/public-check-names.txt, hashed: the same verdict here as on the
-      # owner's PC; the runner's own account, `runner`, is an ordinary word) or a
-      # personal address; then its planted controls.
+      # Gate step 2c (D516, D557): no tracked file names a home-folder path or a
+      # personal address; nor this runner's own names, but for the ordinary ones
+      # (`runner`, a word here).  The owner's own names are guarded by the gate
+      # on the owner's PC, which reads them there; here they are not known.
       - name: public-check.sh
         run: ./tools/public-check.sh && ./tools/public-check.sh --selftest
       # Step 12: the checker must still reject every one-defect probe.

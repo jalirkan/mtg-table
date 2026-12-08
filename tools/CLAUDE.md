@@ -68,11 +68,12 @@ reference to "10d" stayed correct when they were added): lint
 → **2b**, the lint's self-test (`tools/lint-bridge-selftest.sh`, **D180**: every
 rule the lint declares fires on a planted snippet, and a rule with no case
 fails; about a second) → **2c**, the public check (`tools/public-check.sh`, **D516**: no
-tracked text file names a home folder, a personal mail address or the owner's home-folder name or
-host name — those two by the salted hashes in `tools/public-check-names.txt` (**D557**), so this PC
-and CI give one verdict — nor the running machine's own names unless its `ORDINARY` list holds them
-(CI's account, `runner`, a word of this repository), but the three paths its ALLOW list names with
-their reasons, and its selftest catches each planted; under two seconds, and the build does not wait for it) → **2d**, the engine pin's installer (`tools/get-forge-selftest.sh`, **D556**: `tools/get-forge.sh` over a fake engine in `var/`, HOME a scratch home, the URL `file://` — the install, `--check`, the wrong hashes, the refusals under `~/forge`, `~/.forge` and outside `var/`, the hard-linked copy; a few seconds, no engine, no network, and the build does not wait for it either) → build → `Smoke` → a fresh `RecordMatch` into `var/` → **step 6, the value-level
+tracked text file names a home-folder path (Linux or macOS) or a personal mail address, on every machine, nor
+the running machine's own home-folder name or host name unless its `ORDINARY` list holds them (CI's account,
+`runner`, a word of this repository; **D557**) -- so the owner's names are guarded here, on the owner's PC, and
+CI is the weaker guard for them -- but the three paths its ALLOW list names with their reasons (exempt from the
+shapes, never from the machine's names), and its selftest
+catches each planted; well under a second, and the build does not wait for it) → **2d**, the engine pin's installer (`tools/get-forge-selftest.sh`, **D556**: `tools/get-forge.sh` over a fake engine in `var/`, HOME a scratch home, the URL `file://` — the install, `--check`, the wrong hashes, the refusals under `~/forge`, `~/.forge` and outside `var/`, the hard-linked copy; a few seconds, no engine, no network, and the build does not wait for it either) → build → `Smoke` → a fresh `RecordMatch` into `var/` → **step 6, the value-level
 drift check** (`tools/wire-drift.mjs` against `fixtures/games/g1.jsonl`: the same
 non-state frames, event stream, phase walk and final board, every board cut at a
 turn, phase or outcome event (`priority` and mid-game `combat` among it), and the
