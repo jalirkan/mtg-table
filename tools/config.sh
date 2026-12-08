@@ -136,10 +136,9 @@ forge_jar_is_pinned() {
 #                                                exactly as tools/make-forge-home.sh
 #                                                derives it (read-only)
 #   DIR/forge-home/forge.profile.properties   userDir=DIR/forge/, cacheDir=DIR/cache/
-#   DIR/forge/custom/cards/                   forge-home/custom-cards/*.txt, D14's
-#                                                overlay, copied as make-forge-home.sh
-#                                                copies it (hard rule 11: the committed
-#                                                source still holds its one file)
+#   DIR/forge/custom/cards/                   empty, as make-forge-home.sh leaves it
+#                                                (D554: D14's overlay is retired and
+#                                                no card script is ever added)
 #   DIR/config.json                           config.json with `forgeHome` pointed at
 #                                                DIR/forge-home and `repoRoot` naming this
 #                                                checkout, so Config.root() -- var/games/,
@@ -163,9 +162,7 @@ forge_home_make() {
   mkdir -p "$d/forge-home" "$d/forge/custom/cards" "$d/cache"
   ln -s "$res" "$d/forge-home/res"
   printf 'userDir=%s/forge/\ncacheDir=%s/cache/\n' "$d" "$d" > "$d/forge-home/forge.profile.properties"
-  for f in "$REPO_ROOT"/forge-home/custom-cards/*.txt; do
-    if [ -e "$f" ]; then cp -f "$f" "$d/forge/custom/cards/"; fi
-  done
+  # D554: no card script is copied in -- the overlay directory stays empty.
   node -e '
     const fs = require("node:fs");
     const [src, dir, root] = process.argv.slice(1);

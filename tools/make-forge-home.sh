@@ -91,24 +91,25 @@ EOF
 # FModel swallows into customReader = null (FModel.java:214-222).  A missing
 # directory therefore means "no overlay", silently.  Hence the mkdir.
 #
-# var/ is gitignored, so the committed source of truth is forge-home/custom-cards/
-# and this copy is what makes it take effect.
+# D554 (amending D14 and D111): the overlay is retired.  Forge 2.0.16's own
+# A.I.M. Scientists script is the overlay's, byte for byte, so the game holds
+# NO custom card script: forge-home/custom-cards/ is gone, none is ever added,
+# and this empties the overlay directory, so a checkout made before D554 does
+# not keep loading its old copy.  The directory itself stays (empty), because
+# CardStorageReader throws on a missing one and FModel swallows that.
 # --------------------------------------------------------------------------
 CUSTOM_SRC="$REPO_ROOT/forge-home/custom-cards"
 CUSTOM_DST="$REPO_ROOT/var/forge/custom/cards"
-mkdir -p "$CUSTOM_DST"
-custom_n=0
-if [ -d "$CUSTOM_SRC" ]; then
-  for f in "$CUSTOM_SRC"/*.txt; do
-    [ -e "$f" ] || continue
-    cp -f "$f" "$CUSTOM_DST/"
-    custom_n=$((custom_n + 1))
-  done
+if compgen -G "$CUSTOM_SRC/*.txt" > /dev/null; then
+  echo "refusing: $CUSTOM_SRC holds a card script -- D554: the game loads no custom card script" >&2
+  exit 1
 fi
+mkdir -p "$CUSTOM_DST"
+find "$CUSTOM_DST" -maxdepth 1 -type f -name '*.txt' -delete
 
 echo "forge home:  $REPO_ROOT/forge-home/"
 echo "  res     -> $(readlink -f "$REPO_ROOT/forge-home/res")"
 echo "  userDir  = $REPO_ROOT/var/forge/"
 echo "  cacheDir = $REPO_ROOT/var/cache/"
-echo "  custom   = $CUSTOM_DST ($custom_n card script(s) copied)"
+echo "  custom   = $CUSTOM_DST (empty: no card script, D554)"
 echo "forge home OK"

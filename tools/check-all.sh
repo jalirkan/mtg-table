@@ -2035,7 +2035,7 @@ s12b_catalog() {
 #      every deck here builds.  So the script builds the crash on purpose -- a
 #      Depower whose script uses the 2.0.15 ApiType `Empower`, in a SCRATCH
 #      Forge home under var/crash-probe/ (its own config through
-#      MTG_TABLE_CONFIG; forge-home/ keeps its one overlay file, hard rule 11)
+#      MTG_TABLE_CONFIG; forge-home/ holds no card script, D554)
 #      -- and asserts twenty things about both mains: exit 1, promptly, the
 #      cause on stderr, and a frame log ending in an error `notice` and a null
 #      `over` that never names the card (hard rule 8).  About 8 s, no

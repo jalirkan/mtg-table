@@ -15,10 +15,10 @@
 #
 # This script builds that crash on purpose, in a SCRATCH Forge home under
 # var/crash-probe/ -- its own config.json, its own userDir and cacheDir, and a
-# custom-cards overlay holding D14's A.I.M. Scientists plus a Depower script
-# with `A:SP$ NoSuchApiType` (`Empower` until the 2.0.16 port made it a real
-# ApiType, D553) -- so the committed forge-home/ still holds exactly one
-# overlay file (hard rule 11) and nothing outside var/ is written.  Then it
+# custom-cards overlay holding a Depower script with `A:SP$ NoSuchApiType`
+# (`Empower` until the 2.0.16 port made it a real ApiType, D553) -- the only
+# custom card script anywhere, in a scratch home, since D554 retired D14's
+# overlay -- and nothing outside var/ is written.  Then it
 # asserts, for MtgTable (--transport null: no watchdog should be needed) and
 # for RecordMatch:
 #
@@ -49,7 +49,6 @@ rm -rf "$P"
 mkdir -p "$P/forge-home" "$P/forge/custom/cards" "$P/cache"
 ln -s "$FORGE_RES" "$P/forge-home/res"
 printf 'userDir=%s/forge/\ncacheDir=%s/cache/\n' "$P" "$P" > "$P/forge-home/forge.profile.properties"
-cp forge-home/custom-cards/*.txt "$P/forge/custom/cards/"
 # Depower is in decks/pacho-shield.dck (and so in both seats' libraries); an
 # overlay wins by name (D14's mechanism).  `Empower`, the ApiType the
 # engine-upgrade lane found, is a real one from Forge 2.0.15 on, so since the

@@ -253,7 +253,7 @@ public final class RecordMatch {
         // that booted differently would record a different game.
         final long initMs = Bootstrap.initializeModel(false);
         System.out.println("FModel.initialize took " + initMs + " ms");
-        System.out.println("custom cards  = " + Bootstrap.customCardCount() + " overlay script(s)");
+        System.out.println("custom cards  = " + Bootstrap.customCardCount() + " script(s) (D554: none)");
 
         // ------------------------------------------------------------------
         // 2. Seed.  After FModel.initialize (which consumes randomness of its
