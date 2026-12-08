@@ -312,7 +312,7 @@ class CollectTest(unittest.TestCase):
 
     def test_from_a_file_of_two_games(self):
         a = as_person(os.path.join(FIXTURES, "human-scry-7.jsonl"), "saved-a")
-        b = as_person(os.path.join(FIXTURES, "human-trample-7.jsonl"), "saved-b")
+        b = as_person(os.path.join(FIXTURES, "human-trample-12.jsonl"), "saved-b")
         saved = os.path.join(self.tmp, "Downloads")
         write(os.path.join(saved, "session.jsonl"), a + b)
         r = quiet(HC.collect, None, self.out, [saved])

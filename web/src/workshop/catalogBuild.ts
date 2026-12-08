@@ -245,35 +245,47 @@ export function buildCatalog(
   cueCards: readonly string[] = [],
   /** A deck card's facts from the engine's card script, for one the corpus never showed face up (D196). */
   engineFacts: (name: string) => CardFacts | null = () => null,
+  /**
+   * D555: the frozen corpus (`fixtures/games-2.0.14/`), read only for a name the
+   * living corpus never showed face up -- a token one game happened to make (the
+   * Doombots of Doctor Doom), whose printed facts did not change with the engine.
+   * A name the living corpus shows always takes the living corpus's facts.
+   */
+  fallback: ReadonlyArray<readonly [string, Iterable<unknown>]> = [],
 ): CatalogFile {
   // name → facts-key → count, and the facts behind each key — twice: off the
   // battlefield (the printing) and on it (the printing plus whatever is on it).
-  const tallies = new Map<string, Map<string, number>>();
-  const fieldTallies = new Map<string, Map<string, number>>();
   const spelled = new Map<string, CardFacts>();
   const tokenIn = new Map<string, Set<string>>();
-  for (const [file, bodies] of recordings) {
-    for (const body of bodies) {
-      for (const card of cardsOfState(body)) {
-        const seen = factsOf(card);
-        if (seen === null) continue;
-        const key = JSON.stringify(seen.facts);
-        spelled.set(key, seen.facts);
-        const into = seen.zone === 'battlefield' ? fieldTallies : tallies;
-        const tally = into.get(seen.name) ?? new Map<string, number>();
-        tally.set(key, (tally.get(key) ?? 0) + 1);
-        into.set(seen.name, tally);
-        if (seen.facts.token) {
-          const where = tokenIn.get(seen.name) ?? new Set<string>();
-          where.add(file);
-          tokenIn.set(seen.name, where);
+  const tally = (recs: ReadonlyArray<readonly [string, Iterable<unknown>]>, prefix: string) => {
+    const off = new Map<string, Map<string, number>>();
+    const on = new Map<string, Map<string, number>>();
+    for (const [file, bodies] of recs) {
+      for (const body of bodies) {
+        for (const card of cardsOfState(body)) {
+          const seen = factsOf(card);
+          if (seen === null) continue;
+          const key = JSON.stringify(seen.facts);
+          spelled.set(key, seen.facts);
+          const into = seen.zone === 'battlefield' ? on : off;
+          const t = into.get(seen.name) ?? new Map<string, number>();
+          t.set(key, (t.get(key) ?? 0) + 1);
+          into.set(seen.name, t);
+          if (seen.facts.token) {
+            const where = tokenIn.get(seen.name) ?? new Set<string>();
+            where.add(prefix + file);
+            tokenIn.set(seen.name, where);
+          }
         }
       }
     }
-  }
+    return { off, on };
+  };
+  const living = tally(recordings, '');
+  const frozenT = tally(fallback, 'frozen:');
 
   const modal = (name: string): CardFacts | null => {
-    const tally = tallies.get(name) ?? fieldTallies.get(name);
+    const tally = living.off.get(name) ?? living.on.get(name) ?? frozenT.off.get(name) ?? frozenT.on.get(name);
     if (tally === undefined) return null;
     let best: string | null = null;
     let bestCount = -1;

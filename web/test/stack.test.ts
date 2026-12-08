@@ -194,9 +194,10 @@ test('stack: every stack item of every recording forms, tethers and reads', () =
 
   // §6.1 measured 389 stack frames and 44 tethers; D220's villain recording adds
   // 39 and 13, and D230's three AI-deck recordings 103 and 26.
-  assert.equal(stackFrames, 531, `${String(stackFrames)} stack frames, not 531`);
-  assert.equal(maxDepth, 4, `the deepest stack is ${String(maxDepth)}, not 4`);
-  assert.equal(tethers, 83, `${String(tethers)} tethers, not 83 (§6.1's 44, the villain recording's 13 and D230's three AI decks' 26)`);
+  // D555: the living corpus (Forge 2.0.16's recordings, about 1.8x the state frames of a human-seat game); 531 on 2.0.14's.
+  assert.equal(stackFrames, 854, `${String(stackFrames)} stack frames, not 854`);
+  assert.equal(maxDepth, 8, `the deepest stack is ${String(maxDepth)}, not 8`);   // D555: 8 on the living corpus; 4 on 2.0.14's
+  assert.equal(tethers, 102, `${String(tethers)} tethers, not 102 (D555: the living corpus; 83 on 2.0.14's -- §6.1's 44, the villain recording's 13 and D230's three AI decks' 26)`);
   // The five drawn kinds fire in the corpus; `orb` is the declared fallback, and
   // until D220 it never did, which is exactly what a census is for. The villain
   // recording puts a LAND's ability on the stack — Villainous Hideout's "a
@@ -301,7 +302,8 @@ test('stack: the combat freeze is a stack AND a combat phase, and it is rare', (
     `  a stack during combat in ${String(frozenFrames)} of ${String(boardFrames)} board frames (${pct}%) · ` +
       `${String(frozenPoses)} frozen poses · phases ${JSON.stringify(Object.fromEntries(phases))}`,
   );
-  assert.equal(frozenFrames, 87, `${String(frozenFrames)} frozen frames, not 87 (§6.1's 66, the villain recording's 6, D220, and D230's three AI decks' 15)`);
+  // D555: 185 on the living corpus (2.0.16); 87 on 2.0.14's (§6.1's 66, the villain recording's 6, D220, and D230's three AI decks' 15).
+  assert.equal(frozenFrames, 185, `${String(frozenFrames)} frozen frames, not 185`);
   assert.ok(frozenPoses > 0, 'no figure was ever on the table during a frozen frame');
   assert.equal(frozenPoses, thawedPoses, 'the freeze changed how many figures there are');
   // It is a boolean about the frame, and cheap: 1.8% of frames, so anything
@@ -429,7 +431,8 @@ test('stack: a resolving spell strikes what the PREVIOUS frame said it targeted'
     `  ${String(resolved)} resolutions · ${String(aimed)} strikes aimed from the previous frame ` +
       `(${String(atCards)} at a card, ${String(atPlayers)} at a player, ${String(foes)} at a foe)`,
   );
-  assert.equal(resolved, 723, `${String(resolved)} resolutions, not the corpus's 723 (412 before D220's villain recording, 493 before D230's three AI decks)`);
+  // D555: 654 on the living corpus (2.0.16); 723 on 2.0.14's (412 before D220's villain recording, 493 before D230's three AI decks).
+  assert.equal(resolved, 654, `${String(resolved)} resolutions, not the corpus's 654`);
   // 41 targeted items were on the previous frame's stack on 2026-09-26; the
   // assertion is a floor so a re-recorded fixture does not need a new number.
   assert.ok(aimed >= 35, `only ${String(aimed)} strikes aimed — the previous frame is not reaching the planner`);

@@ -67,6 +67,7 @@ import { cardOf, workshopEntries } from '../src/workshop/catalog.ts';
 import { MAX_BINDINGS, PROP_CAPACITY, PropField, buildKindGeometry } from '../src/arena/scene/props.ts';
 import { mayStand, standeeSheets } from '../src/arena/standee.ts';
 import { COSTUME_ATTRIBUTE } from '../src/arena/scene/figureMaterial.ts';
+import { PINNED_FIXTURES } from './corpus.ts';
 import {
   bodyLayers,
   cameraAt,
@@ -85,7 +86,8 @@ import {
   type Layer,
 } from './prop-raster.ts';
 
-const FIXTURES = fileURLToPath(new URL('../../fixtures/', import.meta.url));
+// D555: this file pins frames of particular games, so it reads the FROZEN corpus (web/test/corpus.ts).
+const FIXTURES = PINNED_FIXTURES;
 const MODELS = validateModels(modelsJson).data;
 const MODEL_IDS = new Set(Object.keys(MODELS.models));
 const DATA = validateFigures(figuresJson, { modelIds: MODEL_IDS }).data;

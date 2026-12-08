@@ -89,6 +89,8 @@ import { decodePng } from '../src/personal/png.ts';
 import { isHidden, type AnyCard, type Frame } from '../src/protocol.ts';
 import { initialState, reduce, type ClientState } from '../src/reduce.ts';
 import { parseFrameLog } from '../src/transport/replay.ts';
+// D555: this file pins frames of particular games, so it reads the FROZEN corpus (web/test/corpus.ts).
+import { FROZEN_DIR } from './corpus.ts';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const MODELS = validateModels(modelsJson).data;
@@ -416,7 +418,7 @@ function hostile(placed: Layout): Layout {
 
 function* corpusStates(): Generator<{ file: string; state: ClientState }> {
   for (const dir of ['games', 'synthetic']) {
-    const root = join(REPO, 'fixtures', dir);
+    const root = join(REPO, 'fixtures', dir === 'games' ? FROZEN_DIR : dir);
     if (!existsSync(root)) continue;
     for (const name of readdirSync(root).filter((f) => f.endsWith('.jsonl')).sort()) {
       const log = parseFrameLog(readFileSync(join(root, name), 'utf8'));
@@ -903,7 +905,7 @@ function rasterSubject(stand: readonly number[], height: number, aspect: number,
 
 /** The state after the first `n` frames of a recording — the replay cursor's `@n`. */
 function stateAt(file: string, n: number): ClientState {
-  const log = parseFrameLog(readFileSync(join(REPO, 'fixtures', 'games', file), 'utf8'));
+  const log = parseFrameLog(readFileSync(join(REPO, 'fixtures', FROZEN_DIR, file), 'utf8'));
   let state = initialState();
   for (const frame of (log.frames as Frame[]).slice(0, n)) state = reduce(state, frame);
   return state;

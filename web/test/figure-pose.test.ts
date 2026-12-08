@@ -18,7 +18,6 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 
 import cuesJson from '../src/arena/cues/cues.json' with { type: 'json' };
 import figuresJson from '../src/arena/figures/figures.json' with { type: 'json' };
@@ -52,8 +51,10 @@ import {
 import { isHidden, type AnyCard, type Frame } from '../src/protocol.ts';
 import { initialState, reduce, type ClientState } from '../src/reduce.ts';
 import { parseFrameLog } from '../src/transport/replay.ts';
+import { PINNED_FIXTURES } from './corpus.ts';
 
-const FIXTURES = fileURLToPath(new URL('../../fixtures/', import.meta.url));
+// D555: this file pins frames of particular games, so it reads the FROZEN corpus (web/test/corpus.ts).
+const FIXTURES = PINNED_FIXTURES;
 
 const MODELS = validateModels(modelsJson).data;
 const MODEL_IDS = new Set(Object.keys(MODELS.models));

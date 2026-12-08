@@ -58,6 +58,11 @@ function* stateBodies(path: string): Generator<unknown> {
   }
 }
 
+// D555: the living corpus, and the frozen 2.0.14 one for names the living one never shows (catalogBuild.ts)
+const frozenRecordings = readdirSync('fixtures/games-2.0.14')
+  .filter((f) => f.endsWith('.jsonl'))
+  .sort()
+  .map((f) => [f, stateBodies(join('fixtures/games-2.0.14', f))] as const);
 const recordings = readdirSync('fixtures/games')
   .filter((f) => f.endsWith('.jsonl'))
   .sort()
@@ -92,7 +97,7 @@ const engineFacts = (name: string) => {
   const script = scripts.scriptOf(name);
   return script === null ? null : factsFromScript(script);
 };
-const text = `${JSON.stringify(buildCatalog(decks(), recordings, cueCards(), engineFacts), null, 2)}\n`;
+const text = `${JSON.stringify(buildCatalog(decks(), recordings, cueCards(), engineFacts, frozenRecordings), null, 2)}\n`;
 if (process.argv.includes('--check')) {
   let committed = '';
   try {

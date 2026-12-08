@@ -56,8 +56,10 @@ import {
 } from '../src/status.ts';
 import { parseFrameLog } from '../src/transport/replay.ts';
 import * as raster from './prop-raster.ts';
+import { FROZEN_GAMES } from './corpus.ts';
 
-const GAMES = fileURLToPath(new URL('../../fixtures/games/', import.meta.url));
+// D555: measured worsts over particular frames: the FROZEN corpus (web/test/corpus.ts).
+const GAMES = FROZEN_GAMES;
 const SYNTHETIC = fileURLToPath(new URL('../../fixtures/synthetic/', import.meta.url));
 const FILES = [
   ...readdirSync(GAMES).filter((n) => n.endsWith('.jsonl')).sort().map((n) => GAMES + n),

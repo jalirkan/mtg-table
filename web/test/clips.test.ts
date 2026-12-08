@@ -66,6 +66,7 @@ import { validateCues } from '../src/arena/cues/validate.ts';
 import { layout } from '../src/arena/layout.ts';
 import { initialState, reduce, type ClientState } from '../src/reduce.ts';
 import { parseFrameLog } from '../src/transport/replay.ts';
+import { PINNED_FIXTURES } from './corpus.ts';
 
 const MODELS = validateModels(modelsJson).data;
 const FIGURES = validateFigures(figuresJson, {
@@ -525,7 +526,8 @@ test('clips: a departing body takes the die clip, never hands it back, and is go
   assert.ok(departureDrain(1) > departureDrain(0.5));
 });
 
-const FIXTURES = fileURLToPath(new URL('../../fixtures/', import.meta.url));
+// D555: this file pins frames of particular games, so it reads the FROZEN corpus (web/test/corpus.ts).
+const FIXTURES = PINNED_FIXTURES;
 const CUES = (() => {
   const raw = JSON.parse(
     readFileSync(fileURLToPath(new URL('../src/arena/cues/cues.json', import.meta.url)), 'utf8'),

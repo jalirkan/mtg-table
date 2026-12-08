@@ -75,6 +75,7 @@ import {
   stripsRowPx,
 } from '../src/arena/hud.ts';
 import { HUD_TOP_PX } from '../src/arena/layout.ts';
+import { FROZEN_GAMES } from './corpus.ts';
 
 const read = (rel: string): string => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 const css = read('../src/styles.css');
@@ -321,7 +322,7 @@ test('hud: the strip and the switcher hold the controls that were measured', () 
 
 /** Every distinct `input` prompt of the committed corpus, with where it first appears. */
 function corpusPrompts(): Map<string, string> {
-  const dir = fileURLToPath(new URL('../../fixtures/games/', import.meta.url));
+  const dir = FROZEN_GAMES;   // D555: pins Quake's targeting prompt, a frame of 2.0.14's corpus (web/test/corpus.ts)
   const out = new Map<string, string>();
   for (const name of readdirSync(dir).filter((f) => f.endsWith('.jsonl')).sort()) {
     readFileSync(dir + name, 'utf8')

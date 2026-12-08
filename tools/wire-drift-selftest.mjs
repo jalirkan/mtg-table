@@ -62,7 +62,10 @@ const cases = [
   }],
   ['an event moved to the next frame', 0, 1, (L) => {
     const s = stateIdx(L);
-    const k = s.find((i, n) => n + 1 < s.length && L[i].body.events.length > 1);
+    // a mid-phase move: the event moved is not a turn, phase or outcome event (a
+    // boundary moved is a different cut, which question 5 exists to see)
+    const k = s.find((i, n) => n + 1 < s.length && L[i].body.events.length > 1
+      && !BOUNDARY.has(L[i].body.events.at(-1).kind) && !BOUNDARY.has(L[s[n + 1]].body.events[0]?.kind));
     const next = s[s.indexOf(k) + 1];
     L[next].body.events.unshift(L[k].body.events.pop());
     return L;
@@ -87,12 +90,20 @@ const cases = [
   }],
   ['an extra frame caught the stack one item short', 0, 1, (L) => {
     // An id-set the committed file never caught: not compared, not a failure.
-    const i = stateIdx(L).find((j) => L[j].body.stack.length >= 2);
+    // (Picked so that the shortened set really is new: on the 2.0.16 corpus the
+    // first two-item stack's lower item was also caught alone elsewhere, D555.)
+    const key = (st) => st.map((it) => it.id).join(',');
+    const caught = new Set(stateIdx(L).map((j) => key(L[j].body.stack)));
+    // The top item short when that set is new; else the bottom one (g1 on 2.0.16 has
+    // a single two-item stack, whose lower item it also caught alone).
+    const short = (st) => (!caught.has(key(st.slice(0, -1))) ? st.slice(0, -1) : !caught.has(key(st.slice(1))) ? st.slice(1) : null);
+    const i = stateIdx(L).find((j) => L[j].body.stack.length >= 2 && short(L[j].body.stack) !== null);
+    if (i === undefined) throw new Error('no stack in g1 that a frame could catch one item short as a new id-set');
     const f = L[i];
     const half = Math.floor(f.body.events.length / 2);
     const first = JSON.parse(JSON.stringify(f));
     first.body.events = f.body.events.slice(0, half);
-    first.body.stack = f.body.stack.slice(0, -1);
+    first.body.stack = short(f.body.stack);
     f.body.events = f.body.events.slice(half);
     L.splice(i, 0, first);
     return renumber(L);
@@ -112,7 +123,7 @@ const cases = [
   // g1 was recorded before `keywords` existed; a fresh recording carries it on
   // every full card.  Both modes remove it from the fresh file and compare the
   // rest -- and only because the committed file has none (see wire-drift.mjs).
-  ['`keywords` on every full card (M49; g1 predates it)', 0, 0, (L) => {
+  ['`keywords` on every full card against a file that predates M49', 0, 0, (L) => {
     let n = 0;
     const add = (cards) => {
       for (const c of cards ?? []) if (c && c.hidden !== true) { c.keywords = c.faceDown ? [] : ['FLYING']; n += 1; }
@@ -123,7 +134,7 @@ const cases = [
     }
     if (n === 0) throw new Error('no full card to give keywords to');
     return L;
-  }],
+  }, 'legacy-keywords'],
   ['`keywords` added AND a zone move changed (the strip hides nothing else)', 1, 1, (L) => {
     for (const i of stateIdx(L)) {
       for (const p of L[i].body.players) for (const c of p.zones.battlefield.cards) if (c.hidden !== true) c.keywords = [];
@@ -133,36 +144,28 @@ const cases = [
     e.to = { ...e.to, zone: e.to.zone === 'graveyard' ? 'exile' : 'graveyard' };
     return L;
   }],
-  // ---- amendment M52: an encoding the committed file predates -----------------
-  // g1 relays an unblocked attacker as its own blocker; a fresh recording writes
-  // `[]`.  Both modes read g1's spelling as `[]` in both files (wire-drift.mjs).
-  ['unblocked attackers written as M52 does (`blockerIds: []`; g1 predates it)', 0, 0, (L) => {
-    let n = 0;
-    for (const i of stateIdx(L)) {
-      for (const e of L[i].body.events) {
-        if (e.kind !== 'blockers') continue;
-        for (const b of e.blocks) {
-          if (b.blockerIds.length === 1 && b.blockerIds[0] === b.attackerId) { b.blockerIds = []; n += 1; }
-        }
-      }
-    }
-    if (n === 0) throw new Error('no unblocked attacker in a blockers event');
-    return L;
-  }],
+  // ---- amendment M52: an encoding a committed file may predate ---------------
+  // A file recorded before M52 relays an unblocked attacker as its own blocker; a
+  // fresh recording writes `[]`.  Both modes read the old spelling as `[]` in both
+  // files (wire-drift.mjs).  Since the corpus was re-recorded on Forge 2.0.16
+  // (D555) g1 itself writes `[]`, so these two compare against LEGACY: g1 with
+  // every unblocked attacker rewritten the pre-M52 way (the fifth field).
+  ['unblocked attackers written as M52 does (`blockerIds: []`) against a file that predates it', 0, 0, (L) => L, 'legacy'],
   ['M52 spelling AND a real block dropped (the rewrite hides nothing else)', 1, 1, (L) => {
     let real = false;
     for (const i of stateIdx(L)) {
       for (const e of L[i].body.events) {
         if (e.kind !== 'blockers') continue;
         for (const b of e.blocks) {
-          if (b.blockerIds.length === 1 && b.blockerIds[0] === b.attackerId) b.blockerIds = [];
-          else if (!real && b.blockerIds.length > 0) { b.blockerIds = []; real = true; }
+          if (!real && b.blockerIds.length > 0 && !(b.blockerIds.length === 1 && b.blockerIds[0] === b.attackerId)) {
+            b.blockerIds = []; real = true;
+          }
         }
       }
     }
     if (!real) throw new Error('no real block in a blockers event');
     return L;
-  }],
+  }, 'legacy'],
   // ---- drift: a different wire ----------------------------------------------
   ['one id dropped from a `stats` event (D121 compares the SET)', 1, 1, (L) => {
     const f = L[stateIdx(L).find((i) => L[i].body.events.some((e) => e.kind === 'stats' && e.cardIds.length >= 2))];
@@ -242,9 +245,40 @@ const cases = [
   }],
 ];
 
-const run = (flags, file) => {
+// LEGACY: g1 with every unblocked attacker written as before M52 (itself as its blocker).
+const LEGACY = join(DIR, 'legacy-m52.jsonl');
+{
+  const L = clone();
+  let n = 0;
+  for (const i of stateIdx(L)) {
+    for (const e of L[i].body.events) {
+      if (e.kind !== 'blockers') continue;
+      for (const b of e.blocks) {
+        if (b.blockerIds.length === 0) { b.blockerIds = [b.attackerId]; n += 1; }
+      }
+    }
+  }
+  if (n === 0) throw new Error('no unblocked attacker in a blockers event of g1 to write the pre-M52 way');
+  writeFileSync(LEGACY, `${L.map((f) => JSON.stringify(f)).join('\n')}\n`);
+}
+
+// LEGACY_KW: g1 with no `keywords` anywhere, as a file recorded before M49 (since D555 g1 carries them).
+const LEGACY_KW = join(DIR, 'legacy-m49.jsonl');
+{
+  const strip = (v) => {
+    if (Array.isArray(v)) { v.forEach(strip); return; }
+    if (v === null || typeof v !== 'object') return;
+    delete v.keywords;
+    for (const x of Object.values(v)) strip(x);
+  };
+  const L = clone();
+  for (const i of stateIdx(L)) strip(L[i].body);
+  writeFileSync(LEGACY_KW, `${L.map((f) => JSON.stringify(f)).join('\n')}\n`);
+}
+
+const run = (flags, file, fixture = FIXTURE) => {
   try {
-    execFileSync(process.execPath, ['tools/wire-drift.mjs', ...flags, FIXTURE, file], { stdio: 'pipe' });
+    execFileSync(process.execPath, ['tools/wire-drift.mjs', ...flags, fixture, file], { stdio: 'pipe' });
     return 0;
   } catch (e) {
     return typeof e.status === 'number' ? e.status : -1;
@@ -252,11 +286,12 @@ const run = (flags, file) => {
 };
 
 let bad = 0;
-cases.forEach(([name, wantDefault, wantStrict, edit], n) => {
+cases.forEach(([name, wantDefault, wantStrict, edit, against], n) => {
   const file = join(DIR, `case-${String(n + 1).padStart(2, '0')}.jsonl`);
   writeFileSync(file, `${edit(clone()).map((f) => JSON.stringify(f)).join('\n')}\n`);
-  const gotDefault = run([], file);
-  const gotStrict = run(['--strict'], file);
+  const fixture = against === 'legacy' ? LEGACY : against === 'legacy-keywords' ? LEGACY_KW : FIXTURE;
+  const gotDefault = run([], file, fixture);
+  const gotStrict = run(['--strict'], file, fixture);
   const ok = gotDefault === wantDefault && gotStrict === wantStrict;
   if (!ok) bad += 1;
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}: default exit ${String(gotDefault)} (want ${String(wantDefault)}), `

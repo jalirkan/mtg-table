@@ -171,7 +171,7 @@ test('a reveal and a delayedReveal stay in the modal, cards or not (§5.3)', () 
       assert.equal(boardPick(ask, drawn), null, 'a delayed reveal belongs in the modal');
     }
   }
-  // `human-trample-7` and `human-scry-7` carry real engine reveals.
+  // `human-trample-12` and `human-scry-7` carry real engine reveals.
   assert.ok(reveals > 0, 'no reveal:true choose_list in the corpus');
   void delayed;
 });

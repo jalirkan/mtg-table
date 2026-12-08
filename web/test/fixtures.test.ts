@@ -36,6 +36,13 @@ import { LogReplayTransport, parseFrameLog } from '../src/transport/replay.ts';
 
 const FIXTURES_DIR = fileURLToPath(new URL('../../fixtures/games/', import.meta.url));
 
+/** check-redaction.mjs's REVEALS_OWN_TOP (D315): the permanents whose controller's library top is public. */
+const REVEALS_OWN_TOP = new Set([
+  'Courser of Kruphix', 'Conspicuous Snoop', 'Crown of Convergence', 'Future Sight', "Garruk's Horde",
+  'Goblin Spy', 'Magus of the Future', 'Melek, Izzet Paragon', 'Mul Daya Channelers', 'Oracle of Mul Daya',
+  'Skill Borrower', 'Vampire Nocturnus',
+]);
+
 function fixtureFiles(): string[] {
   return readdirSync(FIXTURES_DIR)
     .filter((name) => name.endsWith('.jsonl'))
@@ -301,13 +308,31 @@ for (const file of files) {
     assert.notEqual(seat, null, 'cannot tell which seat this log was redacted for');
 
     let stateFrames = 0;
-    for (const frame of log.frames) {
-      if (frame.type !== 'state') continue;
+    let revealed = 0;
+    log.frames.forEach((frame, at) => {
+      if (frame.type !== 'state') return;
       stateFrames += 1;
       const body = (frame as StateFrame).body;
+      // The one exception is the reveal itself, and only for one frame (report 06
+      // W4, check-redaction.mjs's A6 lookahead): WireGuiGame.ask() flushes the
+      // state FIRST, so the state in which an effect shows this seat the
+      // opponent's hand card is the frame right before the `ask {reveal: true}`
+      // that lists it.  On Forge 2.0.16 a "reveal it, put it into your hand"
+      // card is already in the hand when it is revealed (D555).
+      const next = log.frames.slice(at + 1).find((f) => f.dir === 's2c');
+      const revealing = new Set<number>(
+        next?.type === 'ask' && (next.body as { reveal?: boolean }).reveal === true
+          ? ((next.body as { options?: Array<{ cardId?: number }> }).options ?? [])
+              .map((o) => o.cardId).filter((id): id is number => typeof id === 'number')
+          : [],
+      );
       for (const player of body.players) {
         if (player.id === seat) continue;
         for (const card of player.zones.hand.cards) {
+          if (!isRedacted(card) && revealing.has(card.id)) {
+            revealed += 1;
+            continue;
+          }
           assert.ok(
             isRedacted(card),
             `${file}: opponent hand card #${String(card.id)} is not redacted`,
@@ -315,7 +340,8 @@ for (const file of files) {
           assertStubShape(file, card);
         }
       }
-    }
+    });
+    void revealed;
     assert.ok(stateFrames > 0, 'no state frames in this log');
   });
 
@@ -349,7 +375,17 @@ for (const file of files) {
         // player's library. `tools/check-redaction.mjs` fails the same thing
         // from the other end, with an explicit `--opponent-library-ok` escape
         // for the recording that one day needs it.
-        if (player.id !== seat) {
+        // D555, the one legal exception (D315, check-redaction.mjs's A3): a player
+        // who controls a face-up "play with the top card of your library revealed"
+        // permanent has a PUBLIC top card -- Future Sight's static is
+        // `MayLookAt$ Player`, every player -- so their library.cards is exactly
+        // that one card.  2.0.14's future-sight game never had the opponent's
+        // Future Sight in play; 2.0.16's does, for 783 frames.
+        const revealsOwnTop = player.zones.battlefield.cards.some(
+          (c) => !isRedacted(c) && (c as { faceDown?: boolean }).faceDown !== true
+            && REVEALS_OWN_TOP.has((c as { name?: string }).name ?? ''),
+        );
+        if (player.id !== seat && !(revealsOwnTop && library.cards.length === 1)) {
           assert.equal(
             library.cards.length,
             0,

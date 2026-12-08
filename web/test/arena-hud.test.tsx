@@ -27,7 +27,6 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
@@ -37,8 +36,10 @@ import { DecisionLayer, ViewSwitcher, type ViewSwitcherItem } from '../src/arena
 import { isHidden } from '../src/protocol.ts';
 import { initialState, reduce, type ClientState } from '../src/reduce.ts';
 import { parseFrameLog } from '../src/transport/replay.ts';
+import { PINNED_FIXTURES } from './corpus.ts';
 
-const FIXTURES = fileURLToPath(new URL('../../fixtures/', import.meta.url));
+// D555: this file pins frames of particular games, so it reads the FROZEN corpus (web/test/corpus.ts).
+const FIXTURES = PINNED_FIXTURES;
 
 /** Every `state`-bearing `ClientState` of one recording. */
 function statesOf(file: string): ClientState[] {

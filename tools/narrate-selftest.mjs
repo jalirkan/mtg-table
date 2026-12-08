@@ -396,15 +396,62 @@ const INJECTED = 'Borough Backup';
     'N3: check 4 did NOT fail on a fact naming a card its two frames do not show');
   console.log(`  N3 rejected: a ${named.kind} fact renamed to ${JSON.stringify(otherName)} -> ${n3Problems.length} problem(s)`);
 
+}
+{
   // N4: a non-move fact about a card concealed in its own frame, given the
-  // name that card had in the frame before (Ashcloud Phoenix's death trigger).
-  const lookBehind = facts.find((f) => !MOVE_KINDS.has(f.kind) && f.seq !== null && f.prevSeq !== null && f.cards.some((c) => {
+  // name that card had in the frame before (Ashcloud Phoenix's death trigger on
+  // 2.0.14's disjoint.jsonl).  The first committed recording that has one: since
+  // the corpus was re-recorded on Forge 2.0.16 (D555) disjoint's game is another
+  // game, so the control is looked for, not assumed.
+  const findLookBehind = (facts, oracle) => facts.find((f) => !MOVE_KINDS.has(f.kind) && f.seq !== null && f.prevSeq !== null && f.cards.some((c) => {
     if (c.name !== null) return false;
     const here = [...cardsIn(oracle.stateBySeq.get(f.seq))].filter((x) => x.id === c.id);
     const before = [...cardsIn(oracle.stateBySeq.get(f.prevSeq))].filter((x) => x.id === c.id);
     return here.length > 0 && here.every((x) => visibleNameOf(x) === null) && before.some((x) => visibleNameOf(x) !== null);
   }));
-  if (ok(lookBehind !== undefined, 'N4: disjoint.jsonl no longer has a fact about a card concealed in its frame and named in the one before')) {
+  let file = null, parsed = null, oracle = null, story = null, facts = null, lookBehind;
+  for (const f of ['fixtures/games/disjoint.jsonl', ...readdirSync('fixtures/games').filter((n) => n.endsWith('.jsonl')).sort().map((n) => `fixtures/games/${n}`)]) {
+    const p = parsedCache.get(f) ?? loadParsed(f);
+    const o = audit(p);
+    const s = narrate(p, { file: f });
+    const lb = findLookBehind(s.games[0].facts, o);
+    if (lb !== undefined) { file = f; parsed = p; oracle = o; story = s; facts = s.games[0].facts; lookBehind = lb; break; }
+  }
+  if (lookBehind === undefined) {
+    // None in the corpus: CONSTRUCT the case.  Take a non-move fact naming a card
+    // its frame and the frame before both show, and conceal that card in its own
+    // frame (a stub, in the audit's copy of the frame only), then hand the fact
+    // the name it had before -- the narration check must still call it invariant 10.
+    file = 'fixtures/games/disjoint.jsonl';
+    parsed = parsedCache.get(file) ?? loadParsed(file);
+    oracle = audit(parsed);
+    story = narrate(parsed, { file });
+    facts = story.games[0].facts;
+    const shown = (seq, id) => [...cardsIn(oracle.stateBySeq.get(seq))].filter((x) => x.id === id);
+    const cand = facts.find((f) => !MOVE_KINDS.has(f.kind) && f.seq !== null && f.prevSeq !== null && f.cards.some((c) =>
+      c.name !== null && shown(f.seq, c.id).length > 0 && shown(f.seq, c.id).every((x) => visibleNameOf(x) !== null)
+      && shown(f.prevSeq, c.id).some((x) => visibleNameOf(x) !== null)));
+    if (cand !== undefined) {
+      const c = cand.cards.find((r) => r.name !== null && shown(cand.seq, r.id).length > 0);
+      const frame = structuredClone(oracle.stateBySeq.get(cand.seq));
+      const conceal = (v) => {
+        if (Array.isArray(v)) return v.map(conceal);
+        if (v === null || typeof v !== 'object') return v;
+        if (isCardObject(v) && v.id === c.id) return { id: v.id, zone: v.zone, owner: v.owner, controller: v.controller, hidden: true };
+        return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, conceal(x)]));
+      };
+      oracle = { ...oracle, stateBySeq: new Map(oracle.stateBySeq).set(cand.seq, conceal(frame)) };
+      const at = facts.indexOf(cand);
+      const copy = structuredClone(story);
+      copy.games[0].facts[at].cards.find((r) => r.id === c.id).name = null;   // as the narrator would have it
+      story = copy;
+      facts = story.games[0].facts;
+      lookBehind = facts[at];
+      console.log(`  N4 constructed: card #${c.id} concealed in the audit's copy of seq ${cand.seq} (no committed recording has the case since D555)`);
+    }
+  }
+  if (ok(lookBehind !== undefined, 'N4: no committed recording has a fact about a card concealed in its frame and named in the one before, and none could be constructed')) {
+    console.log(`  N4 uses ${file}`);
     const n4 = structuredClone(story);
     const f4 = n4.games[0].facts[facts.indexOf(lookBehind)];
     const c4 = f4.cards.find((c) => {

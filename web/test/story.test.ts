@@ -214,7 +214,7 @@ test('page: a turn is past, ahead or live as one value', () => {
 });
 
 test('page: the view over g1 — every moment-bearing frame, every turn start', () => {
-  const story = narrate(parseLog(read('fixtures/games/g1.jsonl')));
+  const story = narrate(parseLog(read('fixtures/games-2.0.14/g1.jsonl')));   // D555: pins g1's turn count -- the FROZEN corpus
   const view = storyViewOf(story);
   assert.equal(view.count, story.games[0]!.facts.length);
   assert.ok(view.frames.every((f, i) => i === 0 || f > view.frames[i - 1]!), 'frames ascending and unique');

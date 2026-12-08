@@ -1130,7 +1130,10 @@
       "power": "3",
       "toughness": "3",
       "token": false,
-      "setCode": "MSH"
+      "setCode": "MSH",
+      "keywords": [
+        "TYPECYCLING"
+      ]
     },
     "Abomination, Irradiated Brute": {
       "types": "Legendary Creature - Gamma Villain",
@@ -1171,7 +1174,8 @@
       "power": "3",
       "toughness": "2",
       "token": false,
-      "setCode": "MSH"
+      "setCode": "MSH",
+      "keywords": []
     },
     "Agent Phil Coulson": {
       "types": "Legendary Creature - Human Spy Hero",
@@ -1179,7 +1183,10 @@
       "power": "2",
       "toughness": "2",
       "token": false,
-      "setCode": "MSH"
+      "setCode": "MSH",
+      "keywords": [
+        "VIGILANCE"
+      ]
     },
     "Agents of HYDRA": {
       "types": "Creature - Human Spy Villain",
@@ -1205,7 +1212,11 @@
       "power": "3",
       "toughness": "3",
       "token": false,
-      "setCode": "PLST"
+      "setCode": "KTK",
+      "keywords": [
+        "FIRST_STRIKE",
+        "MORPH"
+      ]
     },
     "Ajani's Anguish": {
       "types": "Enchantment",
@@ -1221,7 +1232,10 @@
       "power": "2",
       "toughness": "1",
       "token": false,
-      "setCode": "MSC"
+      "setCode": "MSC",
+      "keywords": [
+        "FLYING"
+      ]
     },
     "Ant-Man, Reformed Rogue": {
       "types": "Legendary Creature - Human Rogue Hero",
@@ -1238,7 +1252,11 @@
       "power": "4",
       "toughness": "1",
       "token": false,
-      "setCode": "MKC"
+      "setCode": "KTK",
+      "keywords": [
+        "FLYING",
+        "MORPH"
+      ]
     },
     "Atlas, Sizable Stooge": {
       "types": "Legendary Creature - Human Villain",
@@ -1282,7 +1300,11 @@
       "power": "3",
       "toughness": "1",
       "token": false,
-      "setCode": "ARC"
+      "setCode": "ARC",
+      "keywords": [
+        "FIRST_STRIKE",
+        "MORPH"
+      ]
     },
     "Birds of Paradise": {
       "types": "Creature - Bird",
@@ -1339,7 +1361,8 @@
       "power": "1",
       "toughness": "3",
       "token": false,
-      "setCode": "MSH"
+      "setCode": "MSH",
+      "keywords": []
     },
     "Bone Splinters": {
       "types": "Sorcery",
@@ -1464,7 +1487,8 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "MSH"
+      "setCode": "MSH",
+      "keywords": []
     },
     "Doctor Doom": {
       "types": "Legendary Creature - Human Scientist Villain",
@@ -1554,7 +1578,8 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "TRK"
+      "setCode": "M12",
+      "keywords": []
     },
     "Frozen in Ice": {
       "types": "Enchantment - Aura",
@@ -1581,7 +1606,8 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "MB2"
+      "setCode": "MB2",
+      "keywords": []
     },
     "Gallant Citizen": {
       "types": "Creature - Human Citizen",
@@ -1617,7 +1643,10 @@
       "power": "3",
       "toughness": "2",
       "token": false,
-      "setCode": "M12"
+      "setCode": "M12",
+      "keywords": [
+        "TRAMPLE"
+      ]
     },
     "Gathering Place": {
       "types": "Land",
@@ -1706,7 +1735,10 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "MSH"
+      "setCode": "MSH",
+      "keywords": [
+        "TEAMWORK"
+      ]
     },
     "Hell's Kitchen": {
       "types": "Land",
@@ -1830,7 +1862,8 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "TRK"
+      "setCode": "TDM",
+      "keywords": []
     },
     "Jiang Yanggu, Alone": {
       "types": "Legendary Creature - Human Berserker",
@@ -1950,7 +1983,8 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "SPG"
+      "setCode": "SPG",
+      "keywords": []
     },
     "Medic's Kitesail": {
       "types": "Artifact - Equipment",
@@ -1985,7 +2019,8 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "TRK"
+      "setCode": "LCI",
+      "keywords": []
     },
     "Nakia, Wakandan Operative": {
       "types": "Legendary Creature - Human Warrior Hero",
@@ -2050,7 +2085,8 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "TDC"
+      "setCode": "TDC",
+      "keywords": []
     },
     "Peggy Carter, Secret Agent": {
       "types": "Legendary Creature - Human Spy Hero",
@@ -2058,7 +2094,8 @@
       "power": "2",
       "toughness": "1",
       "token": false,
-      "setCode": "MSC"
+      "setCode": "MSC",
+      "keywords": []
     },
     "Pharaoh Rama-Tut": {
       "types": "Legendary Creature - Human Noble Villain",
@@ -2077,7 +2114,8 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "MSH"
+      "setCode": "MSH",
+      "keywords": []
     },
     "Prized Unicorn": {
       "types": "Creature - Unicorn",
@@ -2093,7 +2131,8 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "MSH"
+      "setCode": "MSH",
+      "keywords": []
     },
     "Pyre Rhymer": {
       "types": "Creature - Elemental Sorcerer",
@@ -2109,7 +2148,8 @@
       "power": "3",
       "toughness": "3",
       "token": false,
-      "setCode": "MSH"
+      "setCode": "MSH",
+      "keywords": []
     },
     "Quantum Reduction": {
       "types": "Enchantment - Aura",
@@ -2117,7 +2157,11 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "MSC"
+      "setCode": "MSC",
+      "keywords": [
+        "TEAMWORK",
+        "ENCHANT"
+      ]
     },
     "Radioactive Man": {
       "types": "Legendary Creature - Human Scientist Villain",
@@ -2136,7 +2180,8 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "FIC"
+      "setCode": "TRC",
+      "keywords": []
     },
     "Rancor": {
       "types": "Enchantment - Aura",
@@ -2181,7 +2226,10 @@
       "power": "1",
       "toughness": "1",
       "token": true,
-      "setCode": "SPM"
+      "setCode": "SPM",
+      "keywords": [
+        "FLYING"
+      ]
     },
     "Robotics Mastery": {
       "types": "Enchantment - Aura",
@@ -2189,7 +2237,11 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "MSC"
+      "setCode": "MSC",
+      "keywords": [
+        "FLASH",
+        "ENCHANT"
+      ]
     },
     "Room of Refuge": {
       "types": "Land",
@@ -2214,7 +2266,11 @@
       "power": "4",
       "toughness": "5",
       "token": false,
-      "setCode": "MSH"
+      "setCode": "MSH",
+      "keywords": [
+        "FLYING",
+        "CREW"
+      ]
     },
     "S.H.I.E.L.D. Spy Kit": {
       "types": "Artifact - Equipment",
@@ -2222,7 +2278,10 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "MSH"
+      "setCode": "MSH",
+      "keywords": [
+        "EQUIP"
+      ]
     },
     "Sakura-Tribe Elder": {
       "types": "Creature - Snake Shaman",
@@ -2246,7 +2305,8 @@
       "power": "1",
       "toughness": "1",
       "token": true,
-      "setCode": "MMA"
+      "setCode": "MMA",
+      "keywords": []
     },
     "Shatterwing Pegasus": {
       "types": "Creature - Pegasus",
@@ -2316,7 +2376,8 @@
       "power": "1",
       "toughness": "1",
       "token": true,
-      "setCode": "MSH"
+      "setCode": "MSH",
+      "keywords": []
     },
     "Songbird, Sonic Screamer": {
       "types": "Legendary Creature - Human Villain",
@@ -2346,7 +2407,8 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "MSC"
+      "setCode": "MSC",
+      "keywords": []
     },
     "Sunpetal Grove": {
       "types": "Land",
@@ -2363,7 +2425,11 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "MSH"
+      "setCode": "MSH",
+      "keywords": [
+        "FLASH",
+        "EQUIP"
+      ]
     },
     "Surgical Precision": {
       "types": "Sorcery",
@@ -2423,7 +2489,8 @@
       "power": "1",
       "toughness": "1",
       "token": false,
-      "setCode": "MMA"
+      "setCode": "MMA",
+      "keywords": []
     },
     "The Masters of Evil": {
       "types": "Legendary Creature - Human Villain",
@@ -2440,7 +2507,8 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "MSC"
+      "setCode": "MSC",
+      "keywords": []
     },
     "Thriving Isle": {
       "types": "Land",
@@ -2448,7 +2516,8 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "MSC"
+      "setCode": "MSC",
+      "keywords": []
     },
     "Thriving Moor": {
       "types": "Land",
@@ -2473,7 +2542,11 @@
       "power": "3",
       "toughness": "3",
       "token": false,
-      "setCode": null
+      "setCode": "MSC",
+      "keywords": [
+        "FIRST_STRIKE",
+        "MELEE"
+      ]
     },
     "Training Compound": {
       "types": "Land",
@@ -2482,6 +2555,15 @@
       "toughness": null,
       "token": false,
       "setCode": "MSH",
+      "keywords": []
+    },
+    "Treasure Token": {
+      "types": "Artifact - Treasure",
+      "manaCost": null,
+      "power": null,
+      "toughness": null,
+      "token": true,
+      "setCode": "2X2",
       "keywords": []
     },
     "Unliving Legionnaire": {
@@ -2553,7 +2635,10 @@
       "power": "6",
       "toughness": "5",
       "token": false,
-      "setCode": "PLC"
+      "setCode": "PLC",
+      "keywords": [
+        "ECHO"
+      ]
     },
     "Wakandan Drone Flock": {
       "types": "Artifact Creature - Robot",
@@ -2620,7 +2705,8 @@
       "power": null,
       "toughness": null,
       "token": false,
-      "setCode": "MSH"
+      "setCode": "MSH",
+      "keywords": []
     },
     "Whiplash Wordsmith": {
       "types": "Creature - Vampire Sorcerer",
@@ -2734,7 +2820,7 @@
   "tokens": [
     {
       "name": "Clue Token",
-      "recordings": 2
+      "recordings": 9
     },
     {
       "name": "Doombot",
@@ -2742,23 +2828,27 @@
     },
     {
       "name": "Hero Token",
-      "recordings": 6
-    },
-    {
-      "name": "Robot Token",
-      "recordings": 8
-    },
-    {
-      "name": "Saproling Token",
-      "recordings": 1
-    },
-    {
-      "name": "Soldier Token",
       "recordings": 9
     },
     {
-      "name": "Vibranium Token",
+      "name": "Robot Token",
+      "recordings": 14
+    },
+    {
+      "name": "Saproling Token",
+      "recordings": 2
+    },
+    {
+      "name": "Soldier Token",
+      "recordings": 18
+    },
+    {
+      "name": "Treasure Token",
       "recordings": 1
+    },
+    {
+      "name": "Vibranium Token",
+      "recordings": 2
     }
   ],
   "missing": [],
@@ -2799,7 +2889,6 @@
     "Surgical Precision",
     "Thalia, the Survivor",
     "Tiger Shark, Abyssal Hunter",
-    "Titania, Proud Pummeler",
     "Way of the Pyromancer",
     "Whiplash Wordsmith",
     "Whiplash, Vengeful Engineer",
@@ -2963,6 +3052,7 @@
     "Tiger Shark, Abyssal Hunter": "figure",
     "Titania, Proud Pummeler": "figure",
     "Training Compound": null,
+    "Treasure Token": null,
     "Unliving Legionnaire": "figure",
     "Vibranium Energy Daggers": null,
     "Vibranium Token": null,
