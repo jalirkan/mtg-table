@@ -83,6 +83,8 @@ check_member 'forge.localinstance.properties.ForgePreferences$FPref' 'LOAD_CARD_
 # D553: Bootstrap turns both off in memory (2.0.14's mana undo and no replay files).
 check_member 'forge.localinstance.properties.ForgePreferences$FPref' 'UI_UNDO_MODE'
 check_member 'forge.localinstance.properties.ForgePreferences$FPref' 'UI_RECORD_REPLAYS'
+check_member 'forge.localinstance.properties.ForgePreferences$FPref' 'YIELD_DECLINE_SCOPE_STACK_YIELD'
+check_member 'forge.localinstance.properties.ForgePreferences$FPref' 'YIELD_DECLINE_SCOPE_NO_ACTIONS'
 check_member forge.game.zone.MagicStack 'public final boolean undo()'
 check_member forge.localinstance.properties.AbstractPreferences 'setPref(T, java.lang.String)'
 # The four event kinds added by amendment P4 (report 06 section 5.3).

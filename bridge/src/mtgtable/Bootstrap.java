@@ -150,6 +150,16 @@ public final class Bootstrap {
         // one human seat to the profile's replays/ folder through a second,
         // network-style serialiser; 2.0.14 recorded nothing.
         prefs.setPref(FPref.UI_RECORD_REPLAYS, "false");
+        // Decision D553 (point 16): Forge 2.0.16's yield-suggestion prompt at
+        // priority (its buttons read Accept / Decline) stays off.  The bridge
+        // answers the priority prompt's Cancel with 2.0.14's mana undo when
+        // mana can be undone (WireGuiGame.cancelUndoes), and with a suggestion
+        // pending the engine would mean "decline" by that same Cancel.  Whether
+        // one is pending is a private field of the input, so the prompt is kept
+        // from ever appearing: both scopes are "NEVER" by default, and here
+        // they are set and read back so a changed default fails the boot.
+        prefs.setPref(FPref.YIELD_DECLINE_SCOPE_STACK_YIELD, "NEVER");
+        prefs.setPref(FPref.YIELD_DECLINE_SCOPE_NO_ACTIONS, "NEVER");
         // NEVER prefs.save() -- that writes var/forge/forge.preferences and
         // turns a per-process decision into a persistent edit.
 
@@ -160,6 +170,8 @@ public final class Bootstrap {
         expectPref(prefs, FPref.UI_SELECT_FROM_CARD_DISPLAYS, "false", "D13");
         expectPref(prefs, FPref.UI_UNDO_MODE, ForgeConstants.UNDO_MODE_OFF, "D553");
         expectPref(prefs, FPref.UI_RECORD_REPLAYS, "false", "D553");
+        expectPref(prefs, FPref.YIELD_DECLINE_SCOPE_STACK_YIELD, "NEVER", "D553");
+        expectPref(prefs, FPref.YIELD_DECLINE_SCOPE_NO_ACTIONS, "NEVER", "D553");
 
         if (verbose) {
             System.out.println("FModel.initialize took " + initMs + " ms");
