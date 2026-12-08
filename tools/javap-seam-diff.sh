@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # The question this answers on the day a new Forge release lands: "did the seam
-# move since the snapshot our saved port was written against?"  It is spike B's
+# move since the engine the bridge is ported to?"  It is spike B's
 # javap recipe (docs/evidence/engine-upgrade.md, "The javap diff") as a script:
 #
 #   classes = every `import forge.*` under bridge/src, plus the eight classes the
@@ -23,18 +23,17 @@
 #   ./tools/javap-seam-diff.sh <old.jar> <new.jar>
 #   ./tools/javap-seam-diff.sh "$FORGE_JAR" var/forge-engine/<v>/forge-gui-desktop-<v>-jar-with-dependencies.jar
 #
-# On the day, compare its output against the snapshot's, which is saved beside
-# the port it justified:
+# On the day, diff the pinned jar (tools/forge-engine.json; config.json's
+# forgeJar) against the release's, and port the bridge to every change in
+# IGuiGame, AbstractGuiGame, IGameController, InputPassPriority or
+# PlayerControllerHuman before anything else (D553 is how the 2.0.16 switch did
+# it: 139 classes):
 #
-#   ./tools/javap-seam-diff.sh ~/forge/forge-gui-desktop-2.0.14-jar-with-dependencies.jar \
-#       <release jar> > var/javap-release.txt
-#   diff <(sed 1,3d docs/research/patches/javap-2.0.14-vs-2.0.15-snapshot-09.27.txt) \
-#        <(sed 1,3d var/javap-release.txt)
+#   ./tools/javap-seam-diff.sh "$FORGE_JAR" <release jar> > var/javap-release.txt
 #
-# No difference means docs/research/patches/bridge-forge-2.0.15-snapshot-09.27.patch
-# was written against the seam the release has.  Any difference in IGuiGame,
-# AbstractGuiGame, IGameController, InputPassPriority or PlayerControllerHuman
-# means re-port by the same method before applying anything.
+# History: on 2026-09-27 the output was compared against
+# docs/research/patches/javap-2.0.14-vs-2.0.15-snapshot-09.27.txt (2.0.14 against
+# that daily build), the seam the saved, never-applied port was written for.
 #
 # Exit: 0 printed a diff (identical or not), 2 usage or javap failure.
 set -euo pipefail
