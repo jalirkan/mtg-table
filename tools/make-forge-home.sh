@@ -27,6 +27,11 @@ set -euo pipefail
 
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/config.sh"
 
+# D556: when config.json names the pinned engine, install it first (a no-op
+# when it is verified), so res/ is there to link.
+"$REPO_ROOT/tools/get-forge.sh" --if-pinned \
+  || { echo "tools/get-forge.sh could not install the pinned engine (run it directly for the detail)"; exit 1; }
+
 # The resource tree is derived from the jar path, not hardcoded: config.json's
 # forgeJar (or $FORGE_JAR) already names the one Forge installation this repo
 # talks to, and res/ sits beside the jar in it.  Hardcoding a second path was a

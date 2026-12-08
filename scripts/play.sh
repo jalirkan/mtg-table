@@ -6,6 +6,8 @@
 # One command, five steps:
 #
 #   1. tools/check-forge.sh      the jar is present and carries the 8 classes
+#                                (after tools/get-forge.sh --if-pinned: the pinned
+#                                engine is installed first when config.json names it, D556)
 #   2. bridge/build.sh           javac + the lint + the three self-tests
 #   3. the bridge, in the background:
 #        ./bridge/run.sh mtgtable.MtgTable --transport ws --port <wsPort> ...
@@ -852,6 +854,9 @@ if [ -n "$FAKE_ENGINE" ]; then
   ENGINE=(node "$FAKE_ENGINE" mtgtable.MtgTable)
 else
   say "check-forge"
+  # D556: the pinned engine, installed when config.json names it (a no-op once
+  # verified; a copy from another worktree, else a download, the first time).
+  ./tools/get-forge.sh --if-pinned || die "tools/get-forge.sh could not install the pinned engine — run it directly for the detail"
   ./tools/check-forge.sh >/dev/null || die "tools/check-forge.sh failed — run it directly for the detail"
   echo "jar OK"
 

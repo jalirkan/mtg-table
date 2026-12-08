@@ -1676,6 +1676,23 @@ test('runner: the light lane\'s var/ is lane 1\'s too, as a heavy lane\'s (D392:
   assert.match(fs.readFileSync(path.join(r.jobDir('J081'), 'prepare.sh'), 'utf8'), /ln -s .*mtg-table\/var' var/);
 });
 
+test('prepare (D556): the pinned engine before the forge home, taken from the home checkout; the forge home re-made when its res/ is not the jar\'s', () => {
+  const w = world({ 'J010-x.md': NEW_JOB });
+  const job = parseJobFile('jobs/J010-test.md', NEW_JOB, parse);
+  const run = { id: 'J010', cpu: 'heavy', lane: 0 } as unknown as Parameters<Runner['prepareScript']>[0];
+  const withHome = new Runner({ ...w.cfg, homeRepos: { 'mtg-table': '/srv/checkouts/mtg-table' } }, w.sys).prepareScript(run, job).split('\n');
+  const get = withHome.findIndex((l) => l.includes('tools/get-forge.sh'));
+  const home = withHome.findIndex((l) => l.includes('make-forge-home.sh'));
+  const build = withHome.indexOf('./bridge/build.sh');
+  assert.equal(withHome[get], "if [ -x tools/get-forge.sh ]; then ./tools/get-forge.sh --if-pinned --from '/srv/checkouts/mtg-table'; fi");
+  assert.ok(get > withHome.findIndex((l) => l.startsWith('git checkout')) && get < home && home < build, withHome.join('\n'));
+  // Not `[ -e forge-home/res ] ||` any more: a res/ link left by a commit on another engine is re-made.
+  assert.match(withHome[home] ?? '', /\[ -e forge-home\/res \] && .*readlink -f forge-home\/res.*= .*readlink -f "\$\(dirname "\$FORGE_JAR"\)\/res".*\|\| \.\/tools\/make-forge-home\.sh$/);
+  // With no home checkout configured: the pinned URL is the only source besides the clone's own var/.
+  const noHome = new Runner(w.cfg, w.sys).prepareScript(run, job);
+  assert.match(noHome, /^if \[ -x tools\/get-forge\.sh \]; then \.\/tools\/get-forge\.sh --if-pinned; fi$/m);
+});
+
 test('runner: a metrics command that crashes leaves metrics-errors.txt in results, naming node\'s fatal line, not its native stack (D393, J085)', () => {
   const CRASH = NEW_JOB.replace('id: J010', 'id: J082')
     .replace('echo "{\\"w\\": $JOBS, \\"p\\": {workers}}" > var/w.json', `echo "{\\"w\\": $JOBS, \\"p\\": {workers}}" > var/w.json

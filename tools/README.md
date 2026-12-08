@@ -15,12 +15,14 @@ class files against it (javac, javap), and *no* for one that needs neither.
 | script | what it does | in the gate? | needs the engine? |
 |---|---|---|---|
 | `check-all.sh` | **The gate.** Every step below that says so, as jobs, `GATE_JOBS` at a time (D129); `GATE_JOBS=1` is the serial gate. Logs and a timing table under `var/check-all/<run>/`. | it *is* the gate | boots Forge |
-| `check-forge.sh` | Asserts the jar is there and carries the eight classes the bridge links; prints its sha256. | step 1; CI | jar |
+| `check-forge.sh` | Asserts the jar is there and carries the eight classes the bridge links; prints its sha256. When `config.json` names the pinned engine (D556), also its sha256 and manifest `Implementation-Version` against `tools/forge-engine.json`, naming `get-forge.sh` on a mismatch; a `forgeJar` under `var/forge-engine/` that is not the pin's fails; an explicit `FORGE_JAR=` naming another jar prints `UNPINNED ENGINE` and is not checked against the pin. | step 1; CI | jar |
+| `get-forge.sh` | **The engine pin's installer** (D556): `tools/forge-engine.json`'s release into `var/forge-engine/<version>/` (the jar, `res/`, `build.txt`, `LICENSE.txt`, `.verified` last, one rename out of a `.part` directory), from an archive already in `var/forge-engine/`, a verified copy in another checkout (`--from`, `MTGTABLE_ENGINE_FROM`, every other worktree; hard links where the filesystem allows) or the pinned URL, every source checked by bytes and sha256; a no-op once verified. `--check` (verify, change nothing), `--if-pinned` (only when `config.json` names the pin and `FORGE_JAR` does not override it: `bridge/build.sh`, `make-forge-home.sh`, `play.sh`, `spectate.sh` and the lab runner's prepare call it so), `--no-download`, `--no-hardlink`. Refuses any target under `~/forge`, `~/.forge` or outside `var/`. | no (its self-test is 2d; called by the build when pinned) | no (network on a download) |
+| `get-forge-selftest.sh` | `get-forge.sh` over a fake engine packed in `var/get-forge-selftest/`, HOME a scratch home, the URL `file://`: the install, idempotence, `--check`, a wrong archive or jar sha256, a wrong manifest, no `IGuiGame`, an archive holding a symlink, `--no-download`, the refusals (`~/forge`, `~/.forge`, outside `var/`), a hard-linked copy from `--from` and from another worktree, a plain copy, a bad source skipped, `--if-pinned`, a stale `.part` (D556); eighteen cases, a few seconds, no network. | step 2d; CI | no |
 | `lint-bridge.sh` | The grep lint over `bridge/src` and `tools/**/*.java` (hard rule 10): banned accessors, the one serialiser, thread names, the three game-thread hops (D181, D182). `--list-rules`, `--root <dir>`. | step 2; `bridge/build.sh`; CI | no |
 | `lint-bridge-selftest.sh` | The lint's negative controls: every rule it declares must fire on a snippet planted in a scratch copy under `var/lint-selftest/`, and a rule with no case fails (D180). | step 2b; `bridge/build.sh` (`--quiet`); CI | no |
 | `public-check.sh` | **The public-repo check** (D516): every tracked text file (never `var/`, `personal/` or a binary) is grepped for a home-folder path, the owner's home-folder name, a personal mail address and the host name of the machine running it; prints each hit's file:line and exits 1. Its ALLOW list is three repo-relative paths with their reasons (itself, and two tests whose plants prove a scrub works); `/mnt/e/` (the lab archive's mount) is allowed. `--selftest` plants each in a scratch repository under `var/`. Well under a second. | step 2c; CI | no |
-| `config.sh` | Sourced, never run: sets `REPO_ROOT`, exports `FORGE_JAR` (config.json's `forgeJar`, a leading `~/` expanded to `$HOME`, D516), and `forge_home_make` builds a job's own Forge home under `var/`. | sourced by the gate and most scripts | no |
-| `make-forge-home.sh` | Builds the checkout's default `forge-home/`: `res/` symlinked beside the jar, the profile properties, D14's one-card overlay. Idempotent; run once per checkout. | no (the gate builds a home per job) | no |
+| `config.sh` | Sourced, never run: sets `REPO_ROOT`, exports `FORGE_JAR` (config.json's `forgeJar`, a leading `~/` expanded to `$HOME`, D516, a relative path the repo root's, D556), and `forge_home_make` builds a job's own Forge home under `var/`; the engine pin's helpers (`forge_jar_overridden`, `forge_pin_get`, `forge_pinned_jar`, `forge_jar_is_pinned`, D556) are defined here and run only when called. | sourced by the gate and most scripts | no |
+| `make-forge-home.sh` | Builds the checkout's default `forge-home/`: `res/` symlinked beside the jar, the profile properties, D14's one-card overlay. Idempotent; run once per checkout (and `bridge/build.sh` runs it again when `forge-home/res` is not the configured jar's `res/`, D556). Runs `get-forge.sh --if-pinned` first. | no (the gate builds a home per job) | no |
 | `villain-deck.sh` | Sourced, never run: `$VILLAIN`, the one deck the gate seats the AI behind (`VILLAIN_DECK` overrides). | sourced by 6b, 9c, 9e | no |
 | `wire-drift.mjs` | Is a fresh AI-vs-AI recording the same wire as `fixtures/games/g1.jsonl`? Six questions a re-partition of the event stream cannot move (D113); `--strict` is byte for byte. | step 6 | no |
 | `wire-drift-selftest.mjs` | Step 6's controls: the comparison must reject fifteen drifts and accept a reordered `stats` event (D121), a fresh file's M49 `keywords` over a committed file that predates them (D210), and a fresh file's M52 unblocked attackers (`blockerIds: []`) over a committed file that spells them as themselves (D290). | step 6; CI | no |
@@ -178,7 +180,10 @@ class files against it (javac, javap), and *no* for one that needs neither.
 
 `ml/README.md` is the ML dataset's manual (D305): how frames flow from the cube
 lab to a trained evaluator, the feature layout, hidden information, the split,
-hardware, and what the cube lab should record. Three files here are not scripts: `assets-manifest.json` (every CC0 asset's
+hardware, and what the cube lab should record. Four files here are not scripts: `forge-engine.json` (the engine
+pin, D556: one official Forge release's version, manifest version, URL, archive and jar bytes and sha256, written
+by hand from the real bytes; `get-forge.sh` installs it, `check-forge.sh` asserts it, CI reads it, and
+`web/test/forge-engine-pin.test.ts` holds `config.json` and the workflow to it), `assets-manifest.json` (every CC0 asset's
 URL, bytes, sha256 and licence badge, read by `build-figures.mjs`; D54 — and
 every asset this repository draws itself, the status glyphs and the sound clips,
 under `procedural`),
@@ -217,7 +222,10 @@ still its manual.
 GATE_JOBS=1 ./tools/check-all.sh            # the serial gate: the old order and lines (not bytes), then the table
 WSPORT=9750 ./tools/check-all.sh            # step 10's ports from 9750 (default 9644: 9644..9654 and 9662;
                                             # a base whose span covers the live 8642..8646 is refused)
-./tools/check-forge.sh                      # gate: asserts the jar + 8 classes, prints sha256
+./tools/check-forge.sh                      # gate: asserts the jar + 8 classes, prints sha256 (+ the pin, D556)
+./tools/get-forge.sh                        # D556: the pinned engine into var/forge-engine/<version>/ (no-op once verified)
+./tools/get-forge.sh --check                # verify the installed engine against tools/forge-engine.json; change nothing
+./tools/get-forge.sh --from ../mtg-table    # take a verified copy from another checkout (hard links), else download
 ./tools/make-forge-home.sh                  # symlink res, profile properties, custom-card overlay
 ./tools/lint-bridge.sh                      # the banned-accessor grep (hard rule 10), bridge/src + tools/
 ./tools/lint-bridge-selftest.sh             # D180: every lint rule fires on a planted snippet (step 2b)

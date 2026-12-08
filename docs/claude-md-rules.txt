@@ -85,6 +85,11 @@
 **Adding a step is adding a JOB** (D129): a function that prints its own `===`
 **Every JVM step runs under `timeout`** (`GAME_TIMEOUT`, default 300 s,
 **CI runs the gate's engine-free half, and only that**
+1. **The pin has one source: `tools/forge-engine.json`.** `config.json` carries
+2. **`get-forge.sh` writes only `var/forge-engine/`.** Its guard resolves the
+3. **One copy on disk.** Another checkout's verified engine is hard-linked, never
+4. **Every entry point installs it, nobody types it.** `bridge/build.sh`,
+5. **`FORGE_JAR=` stays the way to measure another engine.** An explicit
 **Never pass `--pre-amendment` to `check-redaction.mjs`.** It downgrades a
 **`--client-log` is different and is safe to pass** (amendment M17): it relaxes
 **And never pass `--opponent-library-ok`,** which gets the identical treatment:
@@ -420,6 +425,10 @@ span: CI runs the gate's engine-free half, and only that
 span: It is the one place anything downloads the engine, and the pin still holds there
 span: a self-test that starts needing `res/` fails CI first
 span: A green CI run is a subset of a green gate, never a substitute: `check-all.sh` is still what you run before saying you are done.
+span: The pin has one source: `tools/forge-engine.json`.
+span: `get-forge.sh` writes only `var/forge-engine/`.
+span: Every entry point installs it, nobody types it.
+span: `FORGE_JAR=` stays the way to measure another engine.
 span: Never pass `--pre-amendment` to `check-redaction.mjs`.
 span: `--client-log` is different and is safe to pass
 span: And never pass `--opponent-library-ok`,

@@ -17,7 +17,7 @@ streamed to the console as it runs — the old log's lines, but **not** its byte
 every job runs under `2>&1 | tee`, so `die`'s stderr arrives on stdout (PLAN.md's
 gate-speed follow-up 5), 10g prints three new `was played` lines (D134), and the
 timing table follows `check-all OK`. A job starts once every job it depends on
-has passed, and the dependencies ARE the ordering rules: check-forge, lint (with 2b, its self-test, and 2c, the public check) and build first and
+has passed, and the dependencies ARE the ordering rules: check-forge, lint (with 2b, its self-test, 2c, the public check, and 2d, the engine pin's installer) and build first and
 alone; step 6 after step 5's recording; 6b's comparison after its two
 recordings; 9c's report after its fourteen rows (`tools/ten-games.sh --run-row
 N`, each row a job of the gate's own pool with all its assertions;
@@ -59,9 +59,9 @@ tail, the table and a `check-all FAILED at step N` line — even for a job that
 died of `set -e` without one, so D113's silent 141 cannot recur (D130) — and
 exits 1. **Nothing is retried** (**D135**): a step that fails under the gate's
 own load and never serially is a finding, reported with its log. What it runs, in the serial order,
-is **thirteen numbered steps** (plus **twenty-six** lettered sub-steps — **2b**, **2c**, **6b**,
+is **thirteen numbered steps** (plus **twenty-seven** lettered sub-steps — **2b**, **2c**, **2d**, **6b**,
 9b, 9c, **9d**, **9e**, 10f, **10g**, **10h**, **10i**, **10j**, **10k**, **12b**, **12c**, **12d**, **12e**, **12f**, **12g**, **12h**, 12i, 12j, 12k, 12l, 12m and **12n**; 9d and 10g
-added by **M6**, 10h by **D291**, 10i by **D402**, 10j and 10k by **D428**, 12f by **D292**, 12g by **D296**, 12h by **D305**, 12i–12m by D352, D355, D371, D413 and D486's addendum (each one's header in `check-all.sh` says what it holds), 12n by **D515**, 2c by **D516**, 9e by **match setup**, 12b and 12c by the 2026-09-27 hardening
+added by **M6**, 10h by **D291**, 10i by **D402**, 10j and 10k by **D428**, 12f by **D292**, 12g by **D296**, 12h by **D305**, 12i–12m by D352, D355, D371, D413 and D486's addendum (each one's header in `check-all.sh` says what it holds), 12n by **D515**, 2c by **D516**, 2d by **D556**, 9e by **match setup**, 12b and 12c by the 2026-09-27 hardening
 pass, 6b by **spectating**, 12d by **the narrator**, 2b and 12e by **the guards
 lane** — so the numbering and every
 reference to "10d" stayed correct when they were added): lint
@@ -70,7 +70,7 @@ rule the lint declares fires on a planted snippet, and a rule with no case
 fails; about a second) → **2c**, the public check (`tools/public-check.sh`, **D516**: no
 tracked text file names a home folder, the owner's home-folder name, a personal mail address or this
 machine's host name, but the three paths its ALLOW list names with their reasons, and its selftest
-catches each planted; well under a second, and the build does not wait for it) → build → `Smoke` → a fresh `RecordMatch` into `var/` → **step 6, the value-level
+catches each planted; well under a second, and the build does not wait for it) → **2d**, the engine pin's installer (`tools/get-forge-selftest.sh`, **D556**: `tools/get-forge.sh` over a fake engine in `var/`, HOME a scratch home, the URL `file://` — the install, `--check`, the wrong hashes, the refusals under `~/forge`, `~/.forge` and outside `var/`, the hard-linked copy; a few seconds, no engine, no network, and the build does not wait for it either) → build → `Smoke` → a fresh `RecordMatch` into `var/` → **step 6, the value-level
 drift check** (`tools/wire-drift.mjs` against `fixtures/games/g1.jsonl`: the same
 non-state frames, event stream, phase walk and final board, every board cut at a
 turn, phase or outcome event (`priority` and mid-game `combat` among it), and the
@@ -256,7 +256,7 @@ exposed to.
 (`npm ci`, `npm --prefix web run build`, `npm --prefix web test` on Node 24 —
 hermetic because `MTGTABLE_WS_LOGS` is unset and `web/public/art.json` is absent,
 and every reader of it already falls back to the empty index), **`bridge`**
-(`tools/lint-bridge-selftest.sh`, `tools/lint-bridge.sh`, `tools/check-forge.sh`, then `./bridge/build.sh` — javac
+(`tools/lint-bridge-selftest.sh`, `tools/lint-bridge.sh`, 2d's `tools/get-forge-selftest.sh`, `tools/check-forge.sh`, then `./bridge/build.sh` — javac
 and its eight self-tests, on Temurin 21's JDK: this machine's Ubuntu JRE happens
 to carry `jdk.compiler` and `jdk.jdeps`, and a Temurin JRE image is not built
 to) and **`redaction`** (`check-redaction.mjs` over `fixtures/games/` and `fixtures/synthetic/`, the
@@ -281,7 +281,51 @@ derived from the jar's directory. Everything that plays — Smoke, the recording
 the drift check against them, 6b, 7–9e, step 10's servers, 12c and every check
 over what they produce — and `tools/arena-bench.mjs` stay local. **A green CI run
 is a subset of a green gate, never a substitute: `check-all.sh` is still what you
-run before saying you are done.**
+run before saying you are done.** The job's half of the engine switch (D556) waits
+as `docs/research/patches/engine-pin-ci-2.0.16.patch`: it reads the pin from
+`tools/forge-engine.json`, installs it with `tools/get-forge.sh`, caches the
+installed engine and runs `check-forge.sh` with no `FORGE_JAR`, and the switch
+commit applies it beside `config.json`'s flip (*The engine pin*, below).
+
+## The engine pin — the conventions D556 added
+
+`tools/forge-engine.json` pins the engine by its bytes, `tools/get-forge.sh`
+installs it under `var/forge-engine/<version>/`, and `docs/decisions/D556-engine-pin.md`
+is the decision. It takes effect the day `config.json`'s `forgeJar` names
+`var/forge-engine/<version>/<jarName>` (relative paths are the repo root's);
+until then every piece of it is a no-op. Five rules:
+
+1. **The pin has one source: `tools/forge-engine.json`.** `config.json` carries
+   the path and nothing else — no `forgeJarSha256`, no `forgeVersion` (report 14
+   §5.2 had them; two copies of a hash must agree, one cannot disagree).
+   `check-forge.sh` reads the json; CI reads the json;
+   `web/test/forge-engine-pin.test.ts` fails a tree whose `config.json` names the
+   pinned jar while the workflow does not read the json, or the reverse, and a
+   workflow that reads it and still spells a digest. A new engine is a hand edit
+   of that file from the release's real bytes, reviewed like code; nothing
+   updates it.
+2. **`get-forge.sh` writes only `var/forge-engine/`.** Its guard resolves the
+   target through symlinks (a lane's `var/` is a link to lane 1's) and refuses
+   anything that is not `<var/, resolved>/forge-engine/<version>` or that lies
+   under `~/forge` or `~/.forge`; `get-forge-selftest.sh` plants each case.
+   Every source — an archive in `var/forge-engine/`, another checkout's verified
+   copy, the URL — is checked by bytes and sha256 before use; only the jar,
+   `res/`, `build.txt` and `LICENSE.txt` are extracted; `.verified` is written
+   last and the tree moves into place with one rename.
+3. **One copy on disk.** Another checkout's verified engine is hard-linked, never
+   copied, where the filesystem allows; the installed files are read-only so no
+   checkout can edit another's through a link, and `.verified` is always the
+   checkout's own file.
+4. **Every entry point installs it, nobody types it.** `bridge/build.sh`,
+   `make-forge-home.sh`, `play.sh`, `spectate.sh` and the lab runner's prepare
+   run `get-forge.sh --if-pinned`, a sha256 of the jar once verified; and
+   `bridge/build.sh` (and the runner's prepare) re-make `forge-home/` when its
+   `res/` is not the configured jar's, so a checkout never boots one engine's jar
+   over another's card scripts.
+5. **`FORGE_JAR=` stays the way to measure another engine.** An explicit
+   override of another file prints `UNPINNED ENGINE` in `check-forge.sh` and
+   turns `--if-pinned` off; it is never a failure, so `audit-deck.mjs` against the
+   next release keeps working (report 14 §0).
 
 ## The redaction checker's flags
 

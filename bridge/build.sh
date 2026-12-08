@@ -17,7 +17,28 @@ set -euo pipefail
 
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../tools" && pwd)/config.sh"
 
+# D556: when config.json names the pinned engine (tools/forge-engine.json), make
+# sure it is installed and verified under var/forge-engine/<version>/ -- a
+# sha256 of the jar when it already is, a copy from another checkout or a
+# download when it is not -- so a fresh clone, a new worktree and the lab
+# runner's clones build without a human.  While config.json names ~/forge/...
+# this does nothing.
+"$REPO_ROOT/tools/get-forge.sh" --if-pinned \
+  || { echo "tools/get-forge.sh could not install the pinned engine (run it directly for the detail)"; exit 1; }
+
 [ -f "$FORGE_JAR" ] || { echo "FORGE_JAR not found: $FORGE_JAR"; exit 1; }
+
+# D556: the checkout's forge-home/res follows the engine config.json names.  A
+# checkout that was set up on one engine (tools/make-forge-home.sh links res/
+# beside the jar) and is then built on another -- the switch commit, or the lab
+# runner checking an older commit out after a newer one -- would otherwise boot
+# one engine's jar over the other's card scripts.  Only when the link exists
+# (CI never makes one) and FORGE_JAR does not override config.json.
+if { [ -e "$REPO_ROOT/forge-home/res" ] || [ -L "$REPO_ROOT/forge-home/res" ]; } && ! forge_jar_overridden \
+   && [ "$(readlink -f "$REPO_ROOT/forge-home/res")" != "$(readlink -f "$(dirname "$FORGE_JAR")/res")" ]; then
+  echo "forge-home/res -> $(readlink "$REPO_ROOT/forge-home/res"), but the engine's res/ is $(dirname "$FORGE_JAR")/res: running tools/make-forge-home.sh"
+  "$REPO_ROOT/tools/make-forge-home.sh"
+fi
 
 OUT="$REPO_ROOT/bridge/out"
 SRC="$REPO_ROOT/bridge/src"

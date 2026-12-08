@@ -201,8 +201,13 @@ lab-<id>-<step>`) saying a process was killed by the OOM killer. Without that ev
 kill or not.
 
 The steps are: `prepare` (clone if needed, fetch, `checkout --force --detach <ref>`,
-`make-forge-home.sh` once, `bridge/build.sh`, and `npm ci` when ForgeCoach's lock file
-changed), then `pilot1…n`, then `pilot-checks` (the runner's own), then `run1…n`, then
+`tools/get-forge.sh --if-pinned --from <your checkout>` when the commit has it (D556: the
+engine `tools/forge-engine.json` pins, once `config.json` names it, into lane 1's
+`var/forge-engine/` -- hard-linked from your checkout's verified copy when it has one, else
+downloaded from the release once; a no-op after that), `make-forge-home.sh` whenever
+`forge-home/res` is not the res/ beside the jar this commit's `config.json` names (so a
+commit on one engine never runs over another's card scripts), `bridge/build.sh`, and `npm
+ci` when ForgeCoach's lock file changed), then `pilot1…n`, then `pilot-checks` (the runner's own), then `run1…n`, then
 `final-checks` and `collect`.
 
 **A prepare that git cannot finish yet is retried, not failed** (D391). At boot the PC's git

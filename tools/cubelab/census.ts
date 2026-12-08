@@ -260,9 +260,12 @@ export const sha12 = (s: string | Buffer): string => createHash('sha256').update
 /** The jar's directory's res/editions: $FORGE_JAR (tools/config.sh exports it), else config.json's forgeJar (hard rule 9). */
 export function defaultEditionsDir(repo: string): string {
   let jar = process.env.FORGE_JAR;
-  if (!jar) jar = (JSON.parse(fs.readFileSync(path.join(repo, 'config.json'), 'utf8')) as { forgeJar?: string }).forgeJar;
-  if (!jar) throw new Error('census: no FORGE_JAR and no forgeJar in config.json; pass --editions <Forge res/editions>');
-  if (jar.startsWith('~/')) jar = path.join(os.homedir(), jar.slice(2));   // D516: config.json's leading ~/ only
+  if (!jar) {
+    jar = (JSON.parse(fs.readFileSync(path.join(repo, 'config.json'), 'utf8')) as { forgeJar?: string }).forgeJar;
+    if (!jar) throw new Error('census: no FORGE_JAR and no forgeJar in config.json; pass --editions <Forge res/editions>');
+    if (jar.startsWith('~/')) jar = path.join(os.homedir(), jar.slice(2));   // D516: config.json's leading ~/ only
+    else if (!path.isAbsolute(jar)) jar = path.join(repo, jar);                // D556: else relative to the repo root
+  }
   return path.join(path.dirname(jar), 'res', 'editions');
 }
 

@@ -10,6 +10,7 @@
 # and what it does, in order:
 #
 #   1. tools/check-forge.sh       the jar is present and carries the 8 classes
+#                                 (after tools/get-forge.sh --if-pinned, D556)
 #   2. bridge/build.sh            javac + the lint + the self-tests (--no-build skips it)
 #   3. mtgtable.RecordMatch       BOTH seats AI, each on its own deck and Forge AI
 #                                 profile, recorded from ONE seat's viewpoint into
@@ -231,6 +232,8 @@ echo "file:   $OUT"
 # --------------------------------------------------------------------------
 
 say "check-forge"
+# D556: the pinned engine, installed when config.json names it (a no-op once verified).
+./tools/get-forge.sh --if-pinned || die "tools/get-forge.sh could not install the pinned engine -- run it directly for the detail"
 ./tools/check-forge.sh >/dev/null || die "tools/check-forge.sh failed -- run it directly for the detail"
 echo "jar OK"
 
