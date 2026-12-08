@@ -51,7 +51,7 @@ import {
 import { isHidden, type AnyCard, type Frame } from '../src/protocol.ts';
 import { initialState, reduce, type ClientState } from '../src/reduce.ts';
 import { parseFrameLog } from '../src/transport/replay.ts';
-import { PINNED_FIXTURES } from './corpus.ts';
+import { bothCorpora, PINNED_FIXTURES } from './corpus.ts';
 
 // D555: this file pins frames of particular games, so it reads the FROZEN corpus (web/test/corpus.ts).
 const FIXTURES = PINNED_FIXTURES;
@@ -384,8 +384,27 @@ function fixtureStatesIndexed(): Array<{ file: string; index: number; state: Cli
   return out;
 }
 
+/**
+ * D555: the does-not-throw sweep runs over BOTH corpora (`bothCorpora()` in
+ * web/test/corpus.ts); its measured numbers stay the frozen corpus's.
+ */
+function bothCorporaStates(): Array<{ file: string; state: ClientState; stats: boolean }> {
+  const out: Array<{ file: string; state: ClientState; stats: boolean }> = [];
+  for (const cf of bothCorpora()) {
+    const log = parseFrameLog(readFileSync(cf.path, 'utf8'));
+    let state = initialState(log.header);
+    for (const frame of log.frames as Frame[]) {
+      state = reduce(state, frame);
+      if (frame.type === 'state') out.push({ file: cf.label, state, stats: cf.corpus === 'frozen' });
+    }
+  }
+  return out;
+}
+
 test('figure-pose: every board frame of every committed recording poses', () => {
-  const frames = fixtureStates();
+  const all = bothCorporaStates();
+  const frames = all.filter((f) => f.stats);
+  const livingFrames = all.length - frames.length;
   assert.ok(frames.length > 1000, `expected the whole corpus, saw ${String(frames.length)} frames`);
 
   let poses = 0;
@@ -396,20 +415,20 @@ test('figure-pose: every board frame of every committed recording poses', () => 
   let vehicleCount = 0;
   const stances = new Map<string, number>();
 
-  for (const { file, state } of frames) {
+  for (const { file, state, stats } of all) {
     const placed = layout(state);
     const combat = state.board?.combat ?? null;
     const map = figurePose(placed, combat, DATA, { models: MODELS });
-    poses += map.size;
-    maxInFrame = Math.max(maxInFrame, map.size);
+    if (stats) poses += map.size;
+    if (stats) maxInFrame = Math.max(maxInFrame, map.size);
 
     let modelled = 0;
     for (const [cardId, pose] of map) {
       assert.equal(pose.cardId, cardId, `${file}: the map key is not the card id`);
-      if (pose.anonymous) anonymous += 1;
+      if (stats && pose.anonymous) anonymous += 1;
       if (pose.modelId !== null) {
         modelled += 1;
-        withModel += 1;
+        if (stats) withModel += 1;
         // Lane BODIES (D156): a proportioned body stands in its resting-pose variant,
         // `<body>@<pose>`; the manifest knows it by the body.
         assert.ok(MODEL_IDS.has(baseModelOf(pose.modelId)), `${file}: unknown model ${pose.modelId}`);
@@ -417,7 +436,7 @@ test('figure-pose: every board frame of every committed recording poses', () => 
         assert.equal(rest, pose.rest, `${file}: the variant and the pose's rest disagree`);
         assert.ok(!pose.anonymous, `${file}: card ${String(cardId)} is anonymous AND has a model`);
       }
-      stances.set(pose.stance, (stances.get(pose.stance) ?? 0) + 1);
+      if (stats) stances.set(pose.stance, (stances.get(pose.stance) ?? 0) + 1);
       assert.ok((STANCES as readonly string[]).includes(pose.stance), `${file}: bad stance`);
 
       for (const n of [...pose.position, pose.facingY, pose.height, pose.radius, pose.opacity]) {
@@ -520,9 +539,11 @@ test('figure-pose: every board frame of every committed recording poses', () => 
       creatures + ghosts + vehicles,
       `${file}: ${String(map.size)} poses for ${String(creatures)} creatures + ${String(ghosts)} ghosts + ${String(vehicles)} vehicles`,
     );
-    ghostCount += ghosts;
-    vehicleCount += vehicles;
+    if (stats) ghostCount += ghosts;
+    if (stats) vehicleCount += vehicles;
   }
+  assert.ok(livingFrames > 0, 'the living corpus was not swept (D555)');
+  console.log(`figure-pose: and ${String(livingFrames)} board frames of the living corpus, per-frame assertions only (D555)`);
 
   console.log(
     `figure-pose: ${String(frames.length)} board frames · ${String(poses)} poses · ` +

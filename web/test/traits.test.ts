@@ -67,7 +67,7 @@ import { cardOf, workshopEntries } from '../src/workshop/catalog.ts';
 import { MAX_BINDINGS, PROP_CAPACITY, PropField, buildKindGeometry } from '../src/arena/scene/props.ts';
 import { mayStand, standeeSheets } from '../src/arena/standee.ts';
 import { COSTUME_ATTRIBUTE } from '../src/arena/scene/figureMaterial.ts';
-import { PINNED_FIXTURES } from './corpus.ts';
+import { bothCorpora, PINNED_FIXTURES } from './corpus.ts';
 import {
   bodyLayers,
   cameraAt,
@@ -111,6 +111,25 @@ function fixtureStates(): Array<{ file: string; index: number; state: ClientStat
 }
 
 const FRAMES = fixtureStates();
+
+/**
+ * D555: the LIVING corpus's frames, for the hidden-information sweeps, which run
+ * over both corpora (`bothCorpora()` in web/test/corpus.ts); every pinned count in
+ * this file stays the frozen corpus's ({@link FRAMES}).
+ */
+function livingStates(): Array<{ file: string; state: ClientState }> {
+  const out: Array<{ file: string; state: ClientState }> = [];
+  for (const cf of bothCorpora()) {
+    if (cf.corpus !== 'living') continue;
+    const log = parseFrameLog(readFileSync(cf.path, 'utf8'));
+    let state = initialState(log.header);
+    for (const frame of log.frames as Frame[]) {
+      state = reduce(state, frame);
+      if (frame.type === 'state') out.push({ file: cf.label, state });
+    }
+  }
+  return out;
+}
 
 // ---------------------------------------------------------------------------
 // The data file, and the validator that guards it
@@ -266,9 +285,14 @@ test('traits: every name the three AI decks dress, turned FACE DOWN, is the anon
   // — keeping its name, the hostile case, and with Forge's own empty face-down
   // name — and each must lose everything its row gives it, while the same card
   // face up is dressed (the control that the row is really there to lose).
-  const cards = corpusCards();
+  // D555: each name as each corpus deals it — the frozen corpus's card, then the
+  // living corpus's (a fact card where a corpus never put the name on a battlefield).
   let checked = 0;
-  for (const name of D231_NAMES) {
+  let livingChecked = 0;
+  for (const [corpus, cards] of [
+    ['frozen', corpusCards()],
+    ['living', corpusCards(livingStates())],
+  ] as const) for (const name of D231_NAMES) {
     const card = cards.get(name) ?? factCard(name);
     const up = posesOf(twoSeatState([], [onBattlefield(card, 500, 1)])).get(500);
     assert.ok(up !== undefined && !up.anonymous, `${name} face up stands no dressed figure`);
@@ -291,10 +315,12 @@ test('traits: every name the three AI decks dress, turned FACE DOWN, is the anon
     const stub = { id: 500, zone: 'battlefield', owner: 1, controller: 1, hidden: true } as unknown as AnyCard;
     const stubState = twoSeatState([], [stub]);
     assert.equal(posesOf(stubState).get(500), undefined, `a five-key stub stood a figure where ${name} was`);
-    checked += 1;
+    if (corpus === 'frozen') checked += 1;
+    else livingChecked += 1;
   }
+  assert.equal(livingChecked, checked, 'the living corpus was not swept (D555)');
   assert.ok(checked >= 45, `only ${String(checked)} dressed names checked`);
-  console.log(`traits: ${String(checked)} names the three AI decks dress, each face down twice and as a stub — every one anonymous or absent`);
+  console.log(`traits: ${String(checked)} names the three AI decks dress, each face down twice and as a stub — every one anonymous or absent; the same ${String(livingChecked)} as the living corpus deals them (D555)`);
 });
 
 // ---------------------------------------------------------------------------
@@ -822,13 +848,19 @@ test('traits: every anonymous pose in the corpus carries no props, no hover, no 
   })();
   let anonymous = 0;
   let coloured = 0;
-  for (const { file, state } of FRAMES) {
+  // D555: the assertions run over BOTH corpora; the counts stay the frozen corpus's.
+  let livingAnonymous = 0;
+  for (const { file, state, stats } of [
+    ...FRAMES.map((f) => ({ ...f, stats: true })),
+    ...livingStates().map((f) => ({ ...f, stats: false })),
+  ]) {
     for (const pose of figurePose(layout(state), state.board?.combat ?? null, DATA, { models: MODELS, palettes: everyName }).values()) {
       if (!pose.anonymous) {
-        if (pose.art !== null) coloured += 1;
+        if (stats && pose.art !== null) coloured += 1;
         continue;
       }
-      anonymous += 1;
+      if (stats) anonymous += 1;
+      else livingAnonymous += 1;
       assert.deepEqual(pose.props, [], `${file}: an anonymous figure carries props`);
       assert.equal(pose.lift, 0, `${file}: an anonymous figure hovers`);
       assert.equal(pose.swarm, 0);
@@ -846,6 +878,8 @@ test('traits: every anonymous pose in the corpus carries no props, no hover, no 
   console.log(
     `traits: ${String(anonymous)} anonymous figure-instances in the corpus, none with an identity, a costume, a pose, hair, a face or an art colour; ${String(coloured)} face-up ones took the art rung`,
   );
+  console.log(`traits: and ${String(livingAnonymous)} anonymous figure-instances in the living corpus, none with an identity (D555)`);
+  assert.ok(livingAnonymous > 0, 'the living corpus offered no anonymous figure — it was not swept (D555)');
   assert.ok(anonymous >= 1138, `only ${String(anonymous)} anonymous instances — the morph fixtures are not being read`);
   assert.ok(coloured >= 1000, `only ${String(coloured)} face-up figures took the art rung — the map was not read`);
 });
@@ -1861,9 +1895,9 @@ function deckNames(): string[] {
 }
 
 /** The first face-up battlefield copy of each name in the corpus. */
-function corpusCards(): Map<string, AnyCard> {
+function corpusCards(frames: ReadonlyArray<{ state: ClientState }> = FRAMES): Map<string, AnyCard> {
   const out = new Map<string, AnyCard>();
-  for (const { state } of FRAMES) {
+  for (const { state } of frames) {
     for (const player of state.board?.players ?? []) {
       for (const card of player.zones.battlefield.cards) {
         const name = isHidden(card) ? undefined : (card as { name?: string; faceDown?: boolean }).name;

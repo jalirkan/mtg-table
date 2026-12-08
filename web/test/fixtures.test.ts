@@ -277,6 +277,9 @@ test('there is at least one committed fixture to replay', () => {
   );
 });
 
+/** The reveal allowance's uses, per recording — asserted once the per-file tests have run. */
+const revealedBy = new Map<string, number>();
+
 for (const file of files) {
   const text = readFileSync(FIXTURES_DIR + file, 'utf8');
 
@@ -341,7 +344,7 @@ for (const file of files) {
         }
       }
     });
-    void revealed;
+    revealedBy.set(file, revealed);
     assert.ok(stateFrames > 0, 'no state frames in this log');
   });
 
@@ -724,6 +727,34 @@ function findKey(value: unknown, key: string, path = 'events'): string | null {
   }
   return null;
 }
+
+/**
+ * **The reveal allowance is counted, so it cannot widen unseen** (D555). Above, an
+ * opponent's hand card may be named in exactly one state frame: the one right
+ * before the `ask {reveal: true}` that lists it. The corpus uses that door this
+ * many times and no more; a change in either direction is a finding, not a number
+ * to update.
+ */
+const REVEALED_IN_HAND: Record<string, number> = {
+  'human-ability-42.jsonl': 1,
+  'human-auto-42.jsonl': 1,
+};
+
+test('the reveal-before-ask allowance is used exactly where the corpus reveals a hand card (D555)', () => {
+  const used = Object.fromEntries([...revealedBy].filter(([, n]) => n > 0));
+  assert.deepEqual(
+    used,
+    REVEALED_IN_HAND,
+    'the reveal-before-ask allowance (an opponent hand card named in the state frame right before an ' +
+      '`ask {reveal:true}` that lists it) was used in different recordings, or a different number of times, ' +
+      'than the two the 2.0.16 corpus has (seq 638 of human-ability-42 and human-auto-42: a "reveal it, put it ' +
+      'into your hand" card is in the hand when it is revealed). Do not just update the table: open each new ' +
+      'frame, confirm the named card is the one the following ask reveals (and that check-redaction.mjs A6 ' +
+      'passes the file), and only then record it here. A use that VANISHED after a re-record means the ' +
+      'engine no longer moves the card before the reveal; if no recording uses it, ask whether the allowance ' +
+      'should be removed.',
+  );
+});
 
 test('the corpus as a whole still contains zone events with a null from/to', () => {
   // Runs last: node:test executes top-level tests in declaration order, so every
