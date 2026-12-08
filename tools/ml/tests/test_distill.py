@@ -292,9 +292,26 @@ class TestModel(unittest.TestCase):
         try:
             shutil.copy(NAMES, os.path.join(d, "names.json"))
             X.main(["golden", "--out", d])
-            for f in ("model.json", "golden.json"):
-                self.assertTrue(filecmp.cmp(os.path.join(d, f), os.path.join(ROOT, "fixtures", "distill", f), shallow=False),
-                                f"fixtures/distill/{f} is not what `distill.py golden` writes: regenerate it")
+            # model.json is rounded draws from a seeded generator: byte for byte on every machine.
+            self.assertTrue(filecmp.cmp(os.path.join(d, "model.json"), os.path.join(ROOT, "fixtures", "distill", "model.json"),
+                                        shallow=False),
+                            "fixtures/distill/model.json is not what `distill.py golden` writes: regenerate it")
+            # golden.json's scores are BLAS dot products, whose last bits follow the CPU kernel OpenBLAS picks (D557:
+            # OPENBLAS_CORETYPE=Haswell, Zen or Prescott each wrote other bytes on one PC, up to 5e-15 relative, and
+            # CI's ml job failed on one runner and passed on the next).  So: the decisions exactly, the argmax
+            # exactly, the scores to DistillSelfTest's own parity bound (1e-9 relative).
+            with open(os.path.join(d, "golden.json"), encoding="utf-8") as f:
+                got = json.load(f)["cases"]
+            with open(os.path.join(ROOT, "fixtures", "distill", "golden.json"), encoding="utf-8") as f:
+                want = json.load(f)["cases"]
+            msg = "fixtures/distill/golden.json is not what `distill.py golden` writes: regenerate it"
+            self.assertEqual(len(got), len(want), msg)
+            for g, w in zip(got, want):
+                self.assertEqual({k: g[k] for k in ("kind", "state", "cands", "argmax")},
+                                 {k: w[k] for k in ("kind", "state", "cands", "argmax")}, msg)
+                self.assertEqual(len(g["scores"]), len(w["scores"]), msg)
+                for a, b in zip(g["scores"], w["scores"]):
+                    self.assertLessEqual(abs(a - b), 1e-9 * max(1.0, abs(b)), f"{msg} (score {a} against {b})")
         finally:
             shutil.rmtree(d)
 
