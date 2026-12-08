@@ -30,7 +30,7 @@
 **M36**). The rule derives its receivers from every identifier *declared*
 **Every rule is proven to FIRE, on every build** (**D180**, the guards
 **Threads.** `ThreadUtil.isGameThread()` is a bare
-11. **The bootstrap settles four preferences before the first game, in every
+11. **The bootstrap settles six preferences before the first game, in every
 - **asserted before** `initialize`: `FPref.LOAD_CARD_SCRIPTS_LAZILY` is
 - **set before** `initialize`: nothing. **The game loads no custom card
 **No hand-written card script, and no copy of a newer Forge's scripts, is
@@ -315,7 +315,7 @@ span: that rule's id and no other
 span: A rule with no case fails it
 span: every one of the eight thread names we create
 span: `tools/lint-bridge.sh` section 6
-span: The bootstrap settles four preferences before the first game, in every process, and the ordering around `FModel.initialize` is load-bearing.
+span: The bootstrap settles six preferences before the first game, in every process, and the ordering around `FModel.initialize` is load-bearing.
 span: The game loads no custom card script
 span: No hand-written card script, and no copy of a newer Forge's scripts, is ever added to bring a card in early
 span: set immediately after

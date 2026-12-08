@@ -67,8 +67,9 @@ code; if you think one is wrong, say so in prose first.
    argument: `captureOutcome` (only at game end), `asyncAbilityMenu`
    (**D22**'s `inputGen` stamp, sound because it is only reached from inside a
    live input) and `refreshState` (**D39**: the stamp *plus* a positive
-   "the engine is parked" predicate, because its four acts can arrive at any
-   time). **A fourth hop needs a fourth argument, in a written decision** — a
+   "the engine is parked" predicate, because its five acts — `undo`,
+   `buttonCancel` when the bridge's Cancel is mana undo (D553), `setPhaseStop`,
+   `yieldTo`, `setYield` — can arrive at any time). **A fourth hop needs a fourth argument, in a written decision** — a
    green run is not one, which is what *silently* means. **The lint counts them**
    (**D181**): every `invokeInGameThread` under `bridge/src` and `tools/` must
    carry `// ALLOW hop: D<n> <method>` on its line — `<method>` the one it sits
@@ -247,7 +248,7 @@ code; if you think one is wrong, say so in prose first.
     happens to construct; put the name on the `new Thread(` line (hand it a method
     reference rather than an inline lambda) or the lint fails.
 
-11. **The bootstrap settles four preferences before the first game, in every
+11. **The bootstrap settles six preferences before the first game, in every
     process, and the ordering around `FModel.initialize` is load-bearing.** One
     `Bootstrap.java`; `Smoke`, `RecordMatch` and `MtgTable` all go through it. In
     order:
@@ -273,7 +274,15 @@ code; if you think one is wrong, say so in prose first.
         mana-ability undo itself (`WireGuiGame.manaUndo`), so `state.undo` and
         `act: undo` mean what amendment M35 says;
       - `UI_RECORD_REPLAYS = "false"` — decision **D553**: no replay files under
-        the profile's `replays/` and no replay serialiser's lines on stdout.
+        the profile's `replays/` and no replay serialiser's lines on stdout;
+      - `YIELD_DECLINE_SCOPE_STACK_YIELD` and `YIELD_DECLINE_SCOPE_NO_ACTIONS`
+        `= "NEVER"` (their defaults) — decision **D553**, point 16: Forge
+        2.0.16's yield-suggestion prompt never appears, because the bridge
+        answers the priority prompt's Cancel with mana undo and the engine
+        would mean *decline* by that same Cancel.
+
+    Each of the five set after `initialize` is **read back** there, and a
+    mismatch throws: a `setPref` that stopped taking fails the boot.
 
     `MtgTable` also sets `UI_MANA_LOST_PROMPT` from `config.json`'s
     `manaLostPrompt`, in memory (D43).
