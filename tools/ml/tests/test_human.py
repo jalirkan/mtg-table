@@ -39,7 +39,7 @@ try:
 except ImportError:
     np = None
 
-FIXTURES = os.path.join(ROOT, "fixtures", "games")
+FIXTURES = os.path.join(ROOT, "fixtures", "games-2.0.14")  # D555: pins particular games -- the FROZEN 2.0.14 corpus
 HUMAN_FIXTURES = sorted(os.path.join(FIXTURES, f) for f in os.listdir(FIXTURES) if f.startswith("human-"))
 MODEL = os.path.join(ROOT, "fixtures", "eval", "model.json")
 SHORTEST = sorted(HUMAN_FIXTURES, key=os.path.getsize)[:3]

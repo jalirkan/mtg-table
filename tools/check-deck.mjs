@@ -8,8 +8,8 @@
 //
 //   1. STATIC (always).  Parse the .dck with the same grammar tools/fetch-art.ts
 //      uses; for every line find the Forge script by its `Name:` line — the
-//      D14 overlay in forge-home/custom-cards/ first, because that is what the
-//      engine loads, then cardsfolder.zip — and, when the line carries a set
+//      overlay in forge-home/custom-cards/ first (empty since D554 retired D14's;
+//      the engine loads no custom script), then cardsfolder.zip — and, when the line carries a set
 //      code (`|MSH`), confirm that edition file lists the name.  Flags a card
 //      Forge's own AI hints say it cannot play (`AI:RemoveDeck:All`).  Prints
 //      the curve, the colour pips and the land/creature split.  Two more

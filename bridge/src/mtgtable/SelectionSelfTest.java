@@ -74,11 +74,13 @@ import mtgtable.ai.PolicyLobbyPlayerAi;
  *       attacks seat 0 has declared, a player and a planeswalker as defender;
  *       the defending players {@code InputAttack} would take a click on.</li>
  *   <li><b>D507: a ghost in the stack zone is never a target record's
- *       option.</b>  Seat 1 casts Knockout Maneuver twice through Forge's own
- *       AI path with J183's targets (two on its first part): once
- *       {@code ComputerUtil.handlePlayingSpellAbility} returns at the target
- *       count, once {@code MagicStack.add} refuses it ("failed to target") --
- *       both leave the card in the Stack zone with nothing on the stack.  Then
+ *       option.</b>  Two of seat 1's Knockout Maneuvers are put in the Stack
+ *       zone with nothing on the stack and J183's targets (two on the first
+ *       part) -- constructed with {@code GameAction.moveToStack}, because the
+ *       two engine paths that left them there on 2.0.14
+ *       ({@code ComputerUtil.handlePlayingSpellAbility} returning at the target
+ *       count; {@code MagicStack.add} refusing, "failed to target") return the
+ *       card to the hand on Forge 2.0.16 (D553).  Then
  *       it casts Lightning Bolt for real, and seat 0's Counterspell answers.
  *       Forge's candidates list both ghosts (the negative control: the fault is
  *       live on this engine); seat 0's {@code target} record lists the Bolt
@@ -248,21 +250,24 @@ public final class SelectionSelfTest {
         if (vis == null || bears == null || bugler == null || km1 == null) {
             return;
         }
-        // Forge's own AI cast, J183's targets: two on "target creature you control" -- it returns at the count
-        final boolean r1 = ComputerUtil.handlePlayingSpellAbility(opp, km1, sa -> twoOnFirstPart(sa, vis, bears, bugler));
+        // The ghosts are CONSTRUCTED: each card moved to the Stack zone the way a cast starts
+        // (GameAction.moveToStack) and never added to the stack.  That is the end state J183's two engine
+        // paths left on Forge 2.0.14 (the AI's cast returning at the target count; MagicStack.add refusing
+        // the spell, "failed to target"); Forge 2.0.16 cleans both paths up -- the cards go back to the
+        // hand -- so reproducing them through the engine no longer makes a ghost (D553).  The guard under
+        // test, Decisions.visible, is about the state, not about how it arose.
+        km1.setHostCard(g.getAction().moveToStack(km1.getHostCard(), km1));
+        twoOnFirstPart(km1, vis, bears, bugler);
         final Card ghost1 = km1.getHostCard();
-        // the field's own path (J183's worker log): the tail after a payment, MagicStack.add refusing the spell
         final SpellAbility km2 = spell(opp, "Knockout Maneuver");
         Card ghost2 = null;
         if (km2 != null) {
             km2.setHostCard(g.getAction().moveToStack(km2.getHostCard(), km2));
             twoOnFirstPart(km2, vis, bears, bugler);
-            g.getStack().freezeStack(km2);
-            g.getStack().addAndUnfreeze(km2);
             ghost2 = km2.getHostCard();
         }
-        expect("ghosts: the AI's cast returned false and both cards are in the Stack zone, the stack empty",
-                !r1 && ghost2 != null && ghost1.isInZone(ZoneType.Stack) && ghost2.isInZone(ZoneType.Stack)
+        expect("ghosts: both cards are in the Stack zone, the stack empty (constructed, D553)",
+                ghost2 != null && ghost1.isInZone(ZoneType.Stack) && ghost2.isInZone(ZoneType.Stack)
                         && g.getStack().isEmpty());
         if (ghost2 == null) {
             return;

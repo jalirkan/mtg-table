@@ -1,0 +1,14 @@
+{
+  "_what": "The engine pin (D556): the one Forge build this repo is built, gated and recorded against once config.json's forgeJar names var/forge-engine/<version>/<jarName>. Written by hand from the release's real bytes, like tools/assets-manifest.json: the evidence is what was true on the day. tools/get-forge.sh installs it under the gitignored var/forge-engine/<version>/ and refuses any byte that differs; tools/check-forge.sh asserts the jar's sha256 and manifest against it; CI reads it. A new version is a hand edit of this file, reviewed like code -- nothing here ever updates itself.",
+  "version": "2.0.16",
+  "implementationVersion": "2.0.16-SNAPSHOT-11.11",
+  "buildTxt": "2026-11-11 01:23:23",
+  "url": "https://github.com/Card-Forge/forge/releases/download/forge-2.0.16/forge-installer-2.0.16.tar.bz2",
+  "archiveBytes": 301074823,
+  "archiveSha256": "feb1338c2f4a8c62e9289b6270caa7fcc38f2441d5ec4d7cff237c2c1a3b15d0",
+  "jarName": "forge-gui-desktop-2.0.16-jar-with-dependencies.jar",
+  "jarBytes": 32204893,
+  "jarSha256": "16b954c64eeb8444e99b109d91ec9c57ca394a0a07041b01b83b268e92d81a75",
+  "retrieved": "2026-12-07",
+  "licence": "GPL-3.0 (Forge; LICENSE.txt in the archive, GNU GPL version 3)"
+}

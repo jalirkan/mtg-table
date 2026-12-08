@@ -76,8 +76,6 @@ import forge.gui.control.GameEventForwarder;
 import forge.item.PaperCard;
 import forge.localinstance.skin.FSkinProp;
 import forge.model.FModel;
-import forge.player.PlayerZoneUpdate;
-import forge.player.PlayerZoneUpdates;
 import forge.trackable.TrackableCollection;
 import forge.util.BuildInfo;
 import forge.util.FSerializableFunction;
@@ -255,7 +253,7 @@ public final class RecordMatch {
         // that booted differently would record a different game.
         final long initMs = Bootstrap.initializeModel(false);
         System.out.println("FModel.initialize took " + initMs + " ms");
-        System.out.println("custom cards  = " + Bootstrap.customCardCount() + " overlay script(s)");
+        System.out.println("custom cards  = " + Bootstrap.customCardCount() + " script(s) (D554: none)");
 
         // ------------------------------------------------------------------
         // 2. Seed.  After FModel.initialize (which consumes randomness of its
@@ -477,8 +475,8 @@ public final class RecordMatch {
      * {@link #handleGameEvents} is the snapshot hook -- and the <b>only</b>
      * method here that does anything.
      *
-     * <p>The other 36 members of {@code IGuiGame} that {@code AbstractGuiGame}
-     * leaves abstract are safe no-op / null / identity defaults that log
+     * <p>The other members of {@code IGuiGame} that {@code AbstractGuiGame}
+     * leaves abstract (26 on Forge 2.0.16, 36 on 2.0.14; D553) are safe no-op / null / identity defaults that log
      * {@code UNIMPL <name>} to stderr once per name.  They must never throw: a
      * game that degrades is debuggable, a game that dead-ends is not, and the
      * UNIMPL list is the M2/M5 worklist (the M5 exit criterion is ten games
@@ -736,11 +734,6 @@ public final class RecordMatch {
             System.err.println("  error: " + title + ": " + message);
         }
 
-        @Override public forge.game.GameState getGamestate() {
-            unimpl("getGamestate");
-            return null;
-        }
-
         @Override public boolean isUiSetToSkipPhase(final PlayerView player, final PhaseType phase) {
             // Never skip: a recording wants every phase.
             return false;
@@ -859,25 +852,12 @@ public final class RecordMatch {
             return null;                       // "no sideboarding"
         }
 
-        @Override public PlayerZoneUpdates openZones(final PlayerView controller,
-                final Collection<ZoneType> zones, final Map<PlayerView, Object> players,
-                final boolean backupLastZones) {
+        // Forge 2.0.16 (D553): tempShowZones, hideZones, restoreOldZones and
+        // getGamestate are gone from the seam, and openZones is a default void
+        // with no backupLastZones flag (javap of both jars).
+        @Override public void openZones(final PlayerView controller,
+                final Collection<ZoneType> zones, final Map<PlayerView, Object> players) {
             unimpl("openZones");
-            return new PlayerZoneUpdates();
-        }
-
-        @Override public void restoreOldZones(final PlayerView playerView, final PlayerZoneUpdates zonesToRestore) {
-            unimpl("restoreOldZones");
-        }
-
-        @Override public Iterable<PlayerZoneUpdate> tempShowZones(final PlayerView controller,
-                final Iterable<PlayerZoneUpdate> zonesToUpdate) {
-            unimpl("tempShowZones");
-            return zonesToUpdate == null ? new PlayerZoneUpdates() : zonesToUpdate;
-        }
-
-        @Override public void hideZones(final PlayerView controller, final Iterable<PlayerZoneUpdate> zones) {
-            unimpl("hideZones");
         }
     }
 

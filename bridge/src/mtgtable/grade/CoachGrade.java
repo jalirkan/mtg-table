@@ -1492,7 +1492,7 @@ public final class CoachGrade {
         final Flags f = new Flags(argv);
         boot();
         final Config cfg = Config.load();
-        final File logFile = resolve(cfg, f.s("log", "fixtures/games/human-trample-7.jsonl"));
+        final File logFile = resolve(cfg, f.s("log", "fixtures/games-2.0.14/human-trample-7.jsonl"));
         final int frame = f.i("frame", 941);
         final String type = f.s("type", "attack");
         final WireLog log = WireLog.read(logFile);

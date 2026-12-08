@@ -106,10 +106,11 @@ final class InputPeek {
     /**
      * What one input says.  {@code playerIds} or {@code chosen} null: the bridge
      * cannot say for this input.  {@code needsSelectables}: the facts hold only
-     * while Forge's {@code setSelectables} for this input is still in force --
-     * the targeting and list inputs call {@code clearSelectables} in their own
-     * {@code onStop}, while the input is still on the queue, and from then on
-     * the selection is over even though the object is still there to read.
+     * while Forge's selection for this input is still in force -- the
+     * targeting and list inputs' {@code stop()} clears it (on Forge 2.0.16
+     * {@code setSelection} with no cards, D553; on 2.0.14 {@code clearSelectables}
+     * from their {@code onStop}) while the input is still on the queue, and from
+     * then on the selection is over even though the object is still there to read.
      */
     record Facts(List<Integer> playerIds, Chosen chosen, boolean needsSelectables) {
         static final Facts NONE = new Facts(null, null, false);

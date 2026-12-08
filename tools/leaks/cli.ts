@@ -23,7 +23,7 @@
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { parseCube } from '../cubelab/cube.ts';
 import { buildLeaks, reportMd, rowsOf, strictShape, verify, type Row, type Tally } from './report.ts';
 import { REVIEW, RULE } from './rule.ts';
@@ -185,8 +185,14 @@ function config(): Obj {
 }
 
 function forgeJar(): string {
-  let j = process.env.FORGE_JAR ?? String(config().forgeJar ?? '');
-  if (j.startsWith('~/')) j = join(homedir(), j.slice(2));   // D516: config.json's leading ~/ only
+  let j = process.env.FORGE_JAR ?? '';
+  if (!j) {
+    const c = config();
+    j = String(c.forgeJar ?? '');
+    if (j.startsWith('~/')) j = join(homedir(), j.slice(2));   // D516: config.json's leading ~/ only
+    // D556: else relative to the repo root -- the config's repoRoot, else its folder (Config.java's rule).
+    else if (j && !isAbsolute(j)) j = join(typeof c.repoRoot === 'string' ? c.repoRoot : dirname(resolve(process.env.MTG_TABLE_CONFIG ?? 'config.json')), j);
+  }
   if (!j || !existsSync(j)) throw new Error(`FORGE_JAR not found: ${j}`);
   return j;
 }

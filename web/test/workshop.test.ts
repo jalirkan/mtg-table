@@ -105,6 +105,7 @@ import { catalogNameFor, cardFromLocation, cardsHref, threeDLinkFor, workshopHre
 import { COSTUME_SLOTS } from '../src/arena/figures/props.ts';
 import { hashForView, viewFromLocation } from '../src/useView.ts';
 import { cueDataOf, figureDataOf, modelDataOf } from '../src/workshop/validated.ts';
+import { FROZEN_GAMES } from './corpus.ts';
 
 const MODELS = modelDataOf(modelsJson);
 const FIGURES = figureDataOf(figuresJson, MODELS);
@@ -153,7 +154,12 @@ test('workshop: catalog.json is what decks/*.dck and fixtures/games/ produce (no
   // the test below re-reads the scripts wherever the engine's resources are.
   const committed = CATALOG as unknown as { engine: string[]; cards: Record<string, CardFacts> };
   const engineFacts = (name: string): CardFacts | null => (committed.engine.includes(name) ? (committed.cards[name] ?? null) : null);
-  const built = buildCatalog(decks, recordings, Object.keys((cuesJson as unknown as { cards: Record<string, unknown> }).cards), engineFacts);
+  // D555: the frozen corpus speaks only for names the living one never shows.
+  const frozenRecordings = readdirSync(FROZEN_GAMES)
+    .filter((f) => f.endsWith('.jsonl'))
+    .sort()
+    .map((f) => [f, stateBodies(FROZEN_GAMES + f)] as const);
+  const built = buildCatalog(decks, recordings, Object.keys((cuesJson as unknown as { cards: Record<string, unknown> }).cards), engineFacts, frozenRecordings);
   assert.deepEqual(JSON.parse(JSON.stringify(built)), JSON.parse(JSON.stringify(CATALOG)), 'catalog.json is stale — run node tools/build-workshop-catalog.ts');
   // A card the corpus shows is never the engine's.
   const fromCorpus = buildCatalog(decks, recordings.map(([f]) => [f, stateBodies(gamesDir + f)] as const), []);
@@ -175,11 +181,16 @@ test('workshop: catalog.json is what decks/*.dck and fixtures/games/ produce (no
 test('workshop: a deck card the corpus never showed takes its facts from the ENGINE’s card script, formatted as the wire formats them (D196)', () => {
   // The formatter, on scripts written here (Forge's grammar), against facts the corpus shows Forge sending.
   const coulson = factsFromScript('Name:Agent Phil Coulson\nManaCost:1 W\nTypes:Legendary Creature Human Spy Hero\nPT:2/2\nK:Vigilance\n');
+  // D555: the living corpus is recorded after amendment M49, so the wire's facts
+  // carry `keywords` (Keyword constants) and the script formatter's do not: the
+  // rest is compared as before, and the wire's keywords are the script's K: line.
+  const { keywords: wireKeywords, ...wire } = CATALOG.cards['Agent Phil Coulson'] as CardFacts & { keywords?: string[] };
   assert.deepEqual(
     { ...coulson, setCode: 'MSH' },
-    CATALOG.cards['Agent Phil Coulson'],
+    wire,
     'the engine script formats as the wire does for a card the corpus shows',
   );
+  assert.deepEqual(wireKeywords, ['VIGILANCE'], 'the wire names K:Vigilance as the VIGILANCE constant');
   assert.deepEqual(factsFromScript('Name:Ant-Man, Reformed Rogue\nManaCost:2 G/U\nTypes:Legendary Creature Human Rogue Hero\nPT:2/3')?.manaCost, '{2}{G/U}');
   assert.deepEqual(
     [factsFromScript('Name:Plains\nManaCost:no cost\nTypes:Basic Land Plains')?.types, factsFromScript('Name:Plains\nManaCost:no cost\nTypes:Basic Land Plains')?.manaCost],
@@ -198,16 +209,16 @@ test('workshop: a deck card the corpus never showed takes its facts from the ENG
   }
   // The three AI decks' recordings (D230): every name of the Hulk family and of
   // Wakanda is face up in its game, and of the Masters of Evil's 27 the engine
-  // still speaks for the five its game never drew — three creatures among them,
-  // which traits.test.ts's OFF_THE_TABLE reads the same way.
+  // still speaks for the four the corpus never shows (five on 2.0.14's corpus, which
+  // traits.test.ts's OFF_THE_TABLE still reads: D555 -- Titania is drawn on 2.0.16).
   const namesOf = (file: string): string[] => CATALOG.decks.find((d) => d.file === file)!.cards.map((c) => c.name);
   assert.deepEqual(namesOf('hulk-family.dck').filter((name) => committed.engine.includes(name)), []);
   assert.deepEqual(namesOf('wakanda.dck').filter((name) => committed.engine.includes(name)), []);
   assert.deepEqual(
     namesOf('masters-of-evil.dck').filter((name) => committed.engine.includes(name)),
-    ['Whiplash, Vengeful Engineer', 'Lightning Bolt', 'Titania, Proud Pummeler', 'Tiger Shark, Abyssal Hunter', 'Avengers: Under Siege'],
+    ['Whiplash, Vengeful Engineer', 'Lightning Bolt', 'Tiger Shark, Abyssal Hunter', 'Avengers: Under Siege'],
   );
-  assert.equal(CATALOG.threeD['Titania, Proud Pummeler'], 'figure', 'an engine-fact creature still stands on the pedestal');
+  assert.equal(CATALOG.threeD['Titania, Proud Pummeler'], 'figure', 'Titania still stands on the pedestal');
   // D220: the villain recording shows Doctor Doom face up, so his facts are the
   // CORPUS's now — the same facts the engine's script gave (the formatter above).
   assert.ok(!committed.engine.includes('Doctor Doom'), 'Doctor Doom is face up in villain-doom-248 — the corpus wins');

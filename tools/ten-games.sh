@@ -182,7 +182,7 @@ case "$JOBS" in '' | *[!0-9]* | 0) echo "ten-games: --jobs takes a positive numb
 # twice -- `seed 8  trample-probe  21 (round 11)  29s  [choose_list]`).  That is
 # not a failure and the gate must not treat it as one; this gate asserts that
 # nothing dead-ends, not that a kind fires.  The committed evidence for
-# `assign_damage` is `fixtures/games/human-trample-7.jsonl`, recorded at the seed
+# `assign_damage` is `fixtures/games/human-trample-12.jsonl` (seed 7 on 2.0.14, D555), recorded at the seed
 # where it does fire (docs/evidence/m5-probes.md section 10).
 #
 # The SIXTH field is the fifth field's opposite: acts that MUST appear, and a

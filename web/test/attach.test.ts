@@ -51,8 +51,10 @@ import { FIGURE_HEIGHT, FIGURE_MAX_WIDTH, layout, standPointOf } from '../src/ar
 import { isHidden, type AnyCard, type Frame } from '../src/protocol.ts';
 import { initialState, reduce, type ClientState } from '../src/reduce.ts';
 import { parseFrameLog } from '../src/transport/replay.ts';
+import { bothCorpora, PINNED_FIXTURES } from './corpus.ts';
 
-const FIXTURES = fileURLToPath(new URL('../../fixtures/', import.meta.url));
+// D555: this file pins frames of particular games, so it reads the FROZEN corpus (web/test/corpus.ts).
+const FIXTURES = PINNED_FIXTURES;
 
 const MODELS = validateModels(modelsJson).data;
 const MODEL_IDS = new Set(Object.keys(MODELS.models));
@@ -207,12 +209,18 @@ test('attach: every attachment of every committed recording manifests on its hos
   let metal = 0;
   let attachEvents = 0;
 
-  for (const file of fixtureFiles()) {
-    for (const state of framesOf(file)) {
+  // D555: the per-frame assertions run over BOTH corpora (web/test/corpus.ts); the
+  // measured numbers (frames, events, the census) stay the frozen corpus's.
+  let livingFrames = 0;
+  for (const cf of bothCorpora()) {
+    const file = cf.label;
+    const stats = cf.corpus === 'frozen';
+    for (const state of framesOf(cf.path)) {
       const board = state.board;
       if (board === null) continue;
-      frames += 1;
-      for (const event of board.events) if (event.kind === 'attach') attachEvents += 1;
+      if (stats) frames += 1;
+      else livingFrames += 1;
+      if (stats) for (const event of board.events) if (event.kind === 'attach') attachEvents += 1;
 
       const placed = layout(state, {});
       const poses = figurePose(placed, board.combat ?? null, DATA);
@@ -227,8 +235,8 @@ test('attach: every attachment of every committed recording manifests on its hos
           attached.set(c.id, c);
         }
       }
-      if (attached.size > 0) framesWithAttachment += 1;
-      maxInFrame = Math.max(maxInFrame, attached.size);
+      if (stats && attached.size > 0) framesWithAttachment += 1;
+      if (stats) maxInFrame = Math.max(maxInFrame, attached.size);
 
       let inFrame = 0;
       const seen = new Set<number>();
@@ -236,7 +244,7 @@ test('attach: every attachment of every committed recording manifests on its hos
         inFrame += pose.attachments.length;
         let product = 1;
         for (const manifestation of pose.attachments) {
-          manifestations += 1;
+          if (stats) manifestations += 1;
           seen.add(manifestation.cardId);
           product *= manifestation.hostScale;
           assert.ok(isAttachKind(manifestation.kind), `${file}: bad kind`);
@@ -245,11 +253,12 @@ test('attach: every attachment of every committed recording manifests on its hos
             manifestation.strength >= 0 && manifestation.strength <= 1,
             `${file}: bad strength`,
           );
-          if (manifestation.kind === 'shrink') shrunkHosts += 1;
-          if (manifestation.metal) metal += 1;
+          if (stats && manifestation.kind === 'shrink') shrunkHosts += 1;
+          if (stats && manifestation.metal) metal += 1;
 
           const attaching = attached.get(manifestation.cardId);
           assert.ok(attaching !== undefined, `${file}: manifested a card that is not attached`);
+          if (!stats) continue;
           const name = (attaching as { name?: string }).name ?? '?';
           const row = census.get(name) ?? {
             kind: manifestation.kind,
@@ -282,6 +291,8 @@ test('attach: every attachment of every committed recording manifests on its hos
       }
     }
   }
+  assert.ok(livingFrames > 0, 'the living corpus was not swept (D555)');
+  console.log(`  and ${String(livingFrames)} board frames of the living corpus, per-frame assertions only (D555)`);
 
   console.log(
     `  ${String(frames)} board frames · ${String(framesWithAttachment)} with an attachment · ` +

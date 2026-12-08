@@ -18,7 +18,7 @@
 #   ./tools/ai-bench.sh --selftest --stack-windows   # D544's scenarios alone (they are in the default run too)
 #
 # A seat config is <Profile>[+sim|+hybrid][+outlets|+shadow][+search[:k=v,..]]: an .ai profile
-# (Default, Cautious, Reckless, Experimental), Forge's simulation option (a
+# (Default, Cautious, Reckless, Experimental, Hard, Hardest), Forge's simulation option (a
 # lobby-player AIOption, not a profile key), and the sacrifice-outlet policy
 # (D310: +outlets acts, +shadow only counts what it would have done), and the
 # determinized rollout search (D312: keys ms, cands, turns, rounds, margin,

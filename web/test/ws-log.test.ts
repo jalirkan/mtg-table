@@ -124,7 +124,7 @@ function fallbacks(): Candidate[] {
     'human-auto-42.jsonl',
     'human-auto-7.jsonl',
     'human-auto-2026.jsonl',
-    'human-trample-7.jsonl',
+    'human-trample-12.jsonl',
     'human-scry-7.jsonl',
   ];
   return names

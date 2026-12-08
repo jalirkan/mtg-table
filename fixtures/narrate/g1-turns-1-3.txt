@@ -4,6 +4,7 @@ so an unseen card is "a card" here, and a face-down one "a face-down card".
 
 Turn 1 · AI-Seat0 (AI)
   main 1  Plays Island.
+  main 2  Casts Aerial Doombot ({U}, artifact creature 1/1).
 
 Turn 2 · AI-Seat1 (AI)
   draw    Draws a card.
@@ -13,3 +14,5 @@ Turn 2 · AI-Seat1 (AI)
 Turn 3 · AI-Seat0 (AI)
   draw    Draws A.I.M. Scientists.
   main 1  Plays Island.
+  combat  Attacks with Aerial Doombot (1/1). AI-Seat1 does not block. AI-Seat1 takes 1 damage from
+          Aerial Doombot; life 20 → 19.

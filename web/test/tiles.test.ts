@@ -18,7 +18,6 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 
 import figuresJson from '../src/arena/figures/figures.json' with { type: 'json' };
 import modelsJson from '../src/arena/figures/models.json' with { type: 'json' };
@@ -42,8 +41,10 @@ import { MANA_COLORS, isHidden, type AnyCard, type Frame, type StackItem } from 
 import { isLandTypeLine } from '../src/render/labels.ts';
 import { initialState, reduce, type ClientState } from '../src/reduce.ts';
 import { parseFrameLog } from '../src/transport/replay.ts';
+import { bothCorpora, PINNED_FIXTURES } from './corpus.ts';
 
-const FIXTURES = fileURLToPath(new URL('../../fixtures/', import.meta.url));
+// D555: this file pins frames of particular games, so it reads the FROZEN corpus (web/test/corpus.ts).
+const FIXTURES = PINNED_FIXTURES;
 
 const MODEL_IDS = new Set(Object.keys(validateModels(modelsJson).data.models));
 const FIGURES = validateFigures(figuresJson, { modelIds: MODEL_IDS });
@@ -180,29 +181,35 @@ test('tiles: every land of every committed recording resolves to a tile', () => 
   /** Frames where the cap left a placed land undrawn as terrain. */
   const capped: string[] = [];
 
-  for (const file of fixtureFiles()) {
-    const short = file.slice(FIXTURES.length);
+  // D555: the per-frame assertions run over BOTH corpora (web/test/corpus.ts); the
+  // measured numbers (frames, the busiest frame, the census) stay the frozen corpus's.
+  let livingFrames = 0;
+  for (const cf of bothCorpora()) {
+    const file = cf.path;
+    const stats = cf.corpus === 'frozen';
+    const short = stats ? cf.rel : cf.label;
     for (const { index, state } of indexedFramesOf(file)) {
       if (state.board === null) continue;
-      frames += 1;
+      if (stats) frames += 1;
+      else livingFrames += 1;
       const placed = layout(state, {});
       const laid = tilePose(placed, TILES);
       const lands = landsPlacedIn(placed);
-      maxInFrame = Math.max(maxInFrame, laid.size);
-      assert.ok(laid.size <= MAX_TILES, `${file}: ${String(laid.size)} tiles, over the cap`);
+      if (stats) maxInFrame = Math.max(maxInFrame, laid.size);
+      assert.ok(laid.size <= MAX_TILES, `${short}: ${String(laid.size)} tiles, over the cap`);
       // The cap is the ONLY thing that leaves a placed land without its tile.
       assert.equal(laid.size, Math.min(lands, MAX_TILES), `${short}@${String(index)}: ${String(lands)} lands placed, ${String(laid.size)} tiles laid`);
-      if (lands > MAX_TILES) capped.push(`${short}@${String(index)} (${String(lands)} placed, ${String(laid.size)} laid)`);
-      if (lands > maxPlaced) {
+      if (stats && lands > MAX_TILES) capped.push(`${short}@${String(index)} (${String(lands)} placed, ${String(laid.size)} laid)`);
+      if (stats && lands > maxPlaced) {
         maxPlaced = lands;
         placedAt = [];
       }
-      if (lands === maxPlaced) placedAt.push(`${short}@${String(index)}`);
+      if (stats && lands === maxPlaced) placedAt.push(`${short}@${String(index)}`);
 
       for (const tile of laid.values()) {
-        tiles += 1;
-        if (tile.tapped) tapped += 1;
-        if (tile.rim !== null) twoTone += 1;
+        if (stats) tiles += 1;
+        if (stats && tile.tapped) tapped += 1;
+        if (stats && tile.rim !== null) twoTone += 1;
         assert.ok(isTileKind(tile.kind), `a tile resolved to "${tile.kind}"`);
         assert.match(tile.tint, /^#[0-9a-f]{6}$/i, `tint "${tile.tint}" is not a colour`);
         assert.ok(
@@ -223,12 +230,15 @@ test('tiles: every land of every committed recording resolves to a tile', () => 
         );
 
         const name = card.name ?? '?';
+        if (!stats) continue;
         const row = census.get(name) ?? { kind: tile.kind, rung: tile.rung, count: 0 };
         row.count += 1;
         census.set(name, row);
       }
     }
   }
+  assert.ok(livingFrames > 0, 'the living corpus was not swept (D555)');
+  console.log(`  and ${String(livingFrames)} board frames of the living corpus, per-frame assertions only (D555)`);
 
   console.log(`  ${String(frames)} board frames · ${String(tiles)} tile-instances · max ${String(maxInFrame)} laid in one frame`);
   console.log(`  most lands PLACED in one frame: ${String(maxPlaced)} (${placedAt.join(', ')}) · cap ${String(MAX_TILES)} · frames where the cap dropped a land: ${String(capped.length)}`);

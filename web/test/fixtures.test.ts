@@ -36,6 +36,13 @@ import { LogReplayTransport, parseFrameLog } from '../src/transport/replay.ts';
 
 const FIXTURES_DIR = fileURLToPath(new URL('../../fixtures/games/', import.meta.url));
 
+/** check-redaction.mjs's REVEALS_OWN_TOP (D315): the permanents whose controller's library top is public. */
+const REVEALS_OWN_TOP = new Set([
+  'Courser of Kruphix', 'Conspicuous Snoop', 'Crown of Convergence', 'Future Sight', "Garruk's Horde",
+  'Goblin Spy', 'Magus of the Future', 'Melek, Izzet Paragon', 'Mul Daya Channelers', 'Oracle of Mul Daya',
+  'Skill Borrower', 'Vampire Nocturnus',
+]);
+
 function fixtureFiles(): string[] {
   return readdirSync(FIXTURES_DIR)
     .filter((name) => name.endsWith('.jsonl'))
@@ -270,6 +277,9 @@ test('there is at least one committed fixture to replay', () => {
   );
 });
 
+/** The reveal allowance's uses, per recording — asserted once the per-file tests have run. */
+const revealedBy = new Map<string, number>();
+
 for (const file of files) {
   const text = readFileSync(FIXTURES_DIR + file, 'utf8');
 
@@ -301,13 +311,31 @@ for (const file of files) {
     assert.notEqual(seat, null, 'cannot tell which seat this log was redacted for');
 
     let stateFrames = 0;
-    for (const frame of log.frames) {
-      if (frame.type !== 'state') continue;
+    let revealed = 0;
+    log.frames.forEach((frame, at) => {
+      if (frame.type !== 'state') return;
       stateFrames += 1;
       const body = (frame as StateFrame).body;
+      // The one exception is the reveal itself, and only for one frame (report 06
+      // W4, check-redaction.mjs's A6 lookahead): WireGuiGame.ask() flushes the
+      // state FIRST, so the state in which an effect shows this seat the
+      // opponent's hand card is the frame right before the `ask {reveal: true}`
+      // that lists it.  On Forge 2.0.16 a "reveal it, put it into your hand"
+      // card is already in the hand when it is revealed (D555).
+      const next = log.frames.slice(at + 1).find((f) => f.dir === 's2c');
+      const revealing = new Set<number>(
+        next?.type === 'ask' && (next.body as { reveal?: boolean }).reveal === true
+          ? ((next.body as { options?: Array<{ cardId?: number }> }).options ?? [])
+              .map((o) => o.cardId).filter((id): id is number => typeof id === 'number')
+          : [],
+      );
       for (const player of body.players) {
         if (player.id === seat) continue;
         for (const card of player.zones.hand.cards) {
+          if (!isRedacted(card) && revealing.has(card.id)) {
+            revealed += 1;
+            continue;
+          }
           assert.ok(
             isRedacted(card),
             `${file}: opponent hand card #${String(card.id)} is not redacted`,
@@ -315,7 +343,8 @@ for (const file of files) {
           assertStubShape(file, card);
         }
       }
-    }
+    });
+    revealedBy.set(file, revealed);
     assert.ok(stateFrames > 0, 'no state frames in this log');
   });
 
@@ -349,7 +378,17 @@ for (const file of files) {
         // player's library. `tools/check-redaction.mjs` fails the same thing
         // from the other end, with an explicit `--opponent-library-ok` escape
         // for the recording that one day needs it.
-        if (player.id !== seat) {
+        // D555, the one legal exception (D315, check-redaction.mjs's A3): a player
+        // who controls a face-up "play with the top card of your library revealed"
+        // permanent has a PUBLIC top card -- Future Sight's static is
+        // `MayLookAt$ Player`, every player -- so their library.cards is exactly
+        // that one card.  2.0.14's future-sight game never had the opponent's
+        // Future Sight in play; 2.0.16's does, for 783 frames.
+        const revealsOwnTop = player.zones.battlefield.cards.some(
+          (c) => !isRedacted(c) && (c as { faceDown?: boolean }).faceDown !== true
+            && REVEALS_OWN_TOP.has((c as { name?: string }).name ?? ''),
+        );
+        if (player.id !== seat && !(revealsOwnTop && library.cards.length === 1)) {
           assert.equal(
             library.cards.length,
             0,
@@ -688,6 +727,34 @@ function findKey(value: unknown, key: string, path = 'events'): string | null {
   }
   return null;
 }
+
+/**
+ * **The reveal allowance is counted, so it cannot widen unseen** (D555). Above, an
+ * opponent's hand card may be named in exactly one state frame: the one right
+ * before the `ask {reveal: true}` that lists it. The corpus uses that door this
+ * many times and no more; a change in either direction is a finding, not a number
+ * to update.
+ */
+const REVEALED_IN_HAND: Record<string, number> = {
+  'human-ability-42.jsonl': 1,
+  'human-auto-42.jsonl': 1,
+};
+
+test('the reveal-before-ask allowance is used exactly where the corpus reveals a hand card (D555)', () => {
+  const used = Object.fromEntries([...revealedBy].filter(([, n]) => n > 0));
+  assert.deepEqual(
+    used,
+    REVEALED_IN_HAND,
+    'the reveal-before-ask allowance (an opponent hand card named in the state frame right before an ' +
+      '`ask {reveal:true}` that lists it) was used in different recordings, or a different number of times, ' +
+      'than the two the 2.0.16 corpus has (seq 638 of human-ability-42 and human-auto-42: a "reveal it, put it ' +
+      'into your hand" card is in the hand when it is revealed). Do not just update the table: open each new ' +
+      'frame, confirm the named card is the one the following ask reveals (and that check-redaction.mjs A6 ' +
+      'passes the file), and only then record it here. A use that VANISHED after a re-record means the ' +
+      'engine no longer moves the card before the reveal; if no recording uses it, ask whether the allowance ' +
+      'should be removed.',
+  );
+});
 
 test('the corpus as a whole still contains zone events with a null from/to', () => {
   // Runs last: node:test executes top-level tests in declaration order, so every

@@ -151,12 +151,15 @@ ban GamePlayerUtil-wildcard 'GamePlayerUtil.*;' \
   'a static wildcard import of GamePlayerUtil makes a bare createAiPlayer( call invisible to this lint. Import the class and call Bootstrap.createAiPlayer.'
 
 # --------------------------------------------------------------------------
-# 2. Absent from the 2.0.14 jar (compiles against the 2.0.15 source, not here)
+# 2. Banned since the 2.0.14 jar lacked them, and banned still (hard rule 5)
+#
+# Forge 2.0.14 had neither; the pinned 2.0.16 jar has both (javap, 2026-12-07).
+# Nothing here needs either, so the bans stand on any engine.
 # --------------------------------------------------------------------------
 ban setNoGUIUser 'setNoGUIUser' \
-  'Game.setNoGUIUser() exists only in the 2.0.15 source checkout; it is not in the jar we compile against.'
+  'Game.setNoGUIUser() is an engine-wide flag the bridge has never set, and no recording was made under it (hard rule 5; it was missing from the 2.0.14 jar).'
 ban gson 'com.google.gson' \
-  'gson is a 2.0.15 dependency and is not in the 2.0.14 jar. JSON in: org.eclipse.jetty.util.ajax.JSON. JSON out: mtgtable.Json.'
+  'one JSON reader and one writer: JSON in is org.eclipse.jetty.util.ajax.JSON, JSON out is mtgtable.Json (hard rule 5; gson was missing from the 2.0.14 jar).'
 
 # --------------------------------------------------------------------------
 # 3. Hidden information -- the identity accessors (report 06 sections 1.3, 4)

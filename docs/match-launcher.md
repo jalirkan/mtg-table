@@ -65,7 +65,7 @@ ordinary **Play vs Forge** calls when `engine` is `"idle"`, then it connects to
 - **none** (or only whitespace): the last setup exactly, as before D381;
 - **`{"aiProfile": "Cautious"}`**: the last setup, but the AI plays that
   profile — one of the engine's `.ai` files (`Default`, `Cautious`,
-  `Reckless`, `Experimental`), any case, checked exactly as `/match`'s
+  `Reckless`, `Experimental`, and on Forge 2.0.16 `Hard` and `Hardest`), any case, checked exactly as `/match`'s
   `aiProfile`. It replaces the setup's profile and **stays the last setup's**:
   a later wake with no body plays it again, until a `POST /match` or another
   profile replaces it. No deck is named, sent or revealed: the AI's list stays
@@ -169,7 +169,7 @@ Content-Type: application/json
 | `.sideboard` | `[count, cardName][]` | optional; at most 250 cards |
 | `count` | integer | 1–250 |
 | `cardName` | string | Forge's spelling (`Kongming, "Sleeping Dragon"`, `Fire // Ice`, `Lim-Dûl the Necromancer`), letters, digits, spaces and `' ’ " , . ! ? & ( ) + : / _ -`, at most 141 characters, optionally `\|SET` (2–8 of `A-Z0-9`). Checked against the engine's own card scripts when they are on disk — any case, accents folded |
-| `aiProfile` | string | optional, default `"Default"`; one of the engine's `.ai` files — `Default`, `Cautious`, `Reckless`, `Experimental` — any case. A profile is not a difficulty |
+| `aiProfile` | string | optional, default `"Default"`; one of the engine's `.ai` files — `Default`, `Cautious`, `Reckless`, `Experimental`, and on Forge 2.0.16 `Hard` and `Hardest` (Forge's file names) — any case. A profile is not a difficulty |
 | `games` | integer | optional, default `3`; 1–9: the match is played to this many games (`hello_ok.gameCount`) |
 | `aiPolicy` | string | optional (D333); exactly `"plain"` (Forge's own AI), `"outlets"` (with D310's sacrifice-outlet policy) or `"search"` (D312's look-ahead search behind it), passed as `MtgTable --ai-policy`. Absent: the AI `play.sh` was started with (`--ai-search` included); the seat reads it back in `hello_ok.match.aiPolicy` (amendment M56) |
 | `aiSearchMs` | integer | optional (D333), only with `"aiPolicy": "search"`; 500–5000, the search's budget per searched decision (`--ai-search ms=<n>`); absent: the bridge's default, 3000 since D552 (1500 before) |
@@ -286,7 +286,7 @@ export interface MatchDeck { name: string; main: DeckEntry[]; sideboard?: DeckEn
 export interface MatchRequest {
   deck: MatchDeck;
   aiDeck: MatchDeck;
-  aiProfile?: 'Default' | 'Cautious' | 'Reckless' | 'Experimental';
+  aiProfile?: string;   // one of the engine's .ai files: 'Default' | 'Cautious' | 'Reckless' | 'Experimental' | 'Hard' | 'Hardest' on 2.0.16
   games?: number; // 1..9, default 3
   aiPolicy?: 'plain' | 'outlets' | 'search'; // D333; only when /health lists aiPolicies
   aiSearchMs?: number; // D333; 500..5000, only with aiPolicy 'search'
@@ -323,7 +323,7 @@ export interface MatchCurrent {
 // POST /engine/start, body none or EngineStartRequest (D381; only when /health has engine_start_profile: 1)
 //   -> MatchStarted & { already: false } | { ok: true, already: true, ...current, warnings?: string[] }
 export interface EngineStartRequest {
-  aiProfile?: 'Default' | 'Cautious' | 'Reckless' | 'Experimental';
+  aiProfile?: string;   // one of the engine's .ai files: 'Default' | 'Cautious' | 'Reckless' | 'Experimental' | 'Hard' | 'Hardest' on 2.0.16
   seed?: number; // D384: 0..2^53-1; only when /health has engine_start_seed: 1; absent = a fresh shuffle
   aiPolicy?: 'plain' | 'outlets' | 'search'; // D414: only when /health has engine_start_policy: 1; absent = the last setup's
 }

@@ -186,7 +186,7 @@ public final class Smoke {
         }
         final int deckSize = deck.getMain().countAll();
         System.out.println("deck from file = " + deck.getName() + " (" + deckSize + " cards, "
-                + deck.getMain().countDistinct() + " distinct)");
+                + distinctNames(deck) + " distinct)");
         if (deckSize != 40) {
             System.out.println("WARNING: expected a 40-card deck, got " + deckSize);
         }
@@ -280,6 +280,19 @@ public final class Smoke {
      * <p>Also tallies the set codes each name resolved to, because this deck
      * spans two sets (MSH and MSC) and the art resolver will need to know.
      */
+    /**
+     * Distinct card NAMES in the main deck.  Not {@code CardPool.countDistinct()}:
+     * Forge 2.0.16 spreads a basic land line with no art index ({@code 7 Plains|MSH})
+     * over the set's art variants, so the pool holds several Plains entries (D553).
+     */
+    private static int distinctNames(final Deck deck) {
+        final java.util.Set<String> names = new java.util.HashSet<>();
+        for (final Map.Entry<forge.item.PaperCard, Integer> e : deck.getMain()) {
+            names.add(e.getKey().getName());
+        }
+        return names.size();
+    }
+
     private static void auditDeck(final Deck deck) {
         final Map<String, Integer> bySet = new LinkedHashMap<>();
         final List<String> unsupported = new ArrayList<>();
@@ -296,7 +309,7 @@ public final class Smoke {
         System.out.println("deck sets = " + bySet);
         if (unsupported.isEmpty()) {
             System.out.println("deck cards Forge would drop = none (all "
-                    + deck.getMain().countDistinct() + " distinct names have a working card script)");
+                    + distinctNames(deck) + " distinct names have a working card script)");
         } else {
             System.out.println("deck cards Forge would drop = " + unsupported.size()
                     + " -- SILENTLY removed from the library by Match.prepareAllZones:");
@@ -307,45 +320,40 @@ public final class Smoke {
     }
 
     /**
-     * The card whose Forge script we override, and the keyword the override
-     * deletes (decision D14, docs/research/08-deck-card-coverage.md section 2).
+     * The card D14 once overrode, and the keyword its 2.0.14 script wrongly had
+     * (decision D14, retired by D554; docs/research/08-deck-card-coverage.md section 2).
      */
     private static final String OVERRIDDEN_CARD = "A.I.M. Scientists";
     private static final String OVERRIDDEN_KEYWORD = "Trample";
 
     /**
-     * Prove the card-script overlay took effect, from the card database the
-     * engine actually loaded.
+     * Prove the card D14 had to correct is right in the engine we run, from the
+     * card database the engine actually loaded.
      *
-     * <p>Forge's stock {@code a/a_i_m_scientists.txt} carries {@code K:Trample},
-     * which the printed card does not have -- its own {@code Oracle:} line in
-     * the same file contradicts it, and the bug reproduces on Forge master.  A
-     * 3/3 trampler in a 40-card deck changes blocks and races, which is exactly
-     * the kind of divergence that makes the on-screen game disagree with the
-     * cards in the user's hand.  {@code forge-home/custom-cards/} holds the
-     * corrected script and {@code tools/make-forge-home.sh} copies it into
-     * {@code ForgeConstants.USER_CUSTOM_CARDS_DIR}.
-     *
-     * <p>Three things are checked, because each can fail independently: that the
-     * overlay was <b>loaded</b> ({@code CardRules.isCustom()}), that the loaded
-     * card <b>lost the keyword</b>, and that a deck containing it is still
-     * <b>legal</b> -- {@code StaticData.loadCustomCards} marks everything it
-     * loads custom, and {@code DeckFormat.getDeckConformanceProblem} rejects a
-     * deck with a custom card in it unless
-     * {@code ALLOW_CUSTOM_CARDS_IN_DECKS_CONFORMANCE} is on, which is why
-     * {@link Bootstrap} turns it on before the database is built.
+     * <p>Forge 2.0.14's stock {@code a/a_i_m_scientists.txt} carried
+     * {@code K:Trample}, which the printed card does not have, and D14 overrode
+     * it from {@code forge-home/custom-cards/}.  Forge 2.0.16's own script is
+     * that overlay byte for byte, so D554 retired the overlay and with it
+     * {@code ALLOW_CUSTOM_CARDS_IN_DECKS_CONFORMANCE}.  What is checked now:
+     * <b>no custom card script</b> is loaded at all, the card comes from the
+     * <b>stock</b> cardsfolder ({@code !CardRules.isCustom()}), it has <b>no
+     * Trample</b> (an engine that regressed would fail here, not in a game),
+     * and the deck is <b>legal</b> under Forge's default conformance.
      */
     private static void auditCardOverlay(final Deck deck) {
-        System.out.println("== card-script overlay (D14) ==");
-        System.out.println("overlay files loadable = " + Bootstrap.customCardCount()
-                + " in " + ForgeConstants.USER_CUSTOM_CARDS_DIR);
+        System.out.println("== A.I.M. Scientists without an overlay (D14, retired by D554) ==");
+        final int overlays = Bootstrap.customCardCount();
+        System.out.println("custom card scripts = " + overlays + " in " + ForgeConstants.USER_CUSTOM_CARDS_DIR);
+        if (overlays != 0) {
+            throw new IllegalStateException(overlays + " custom card script(s) in "
+                + ForgeConstants.USER_CUSTOM_CARDS_DIR + " -- D554: the game loads none; run ./tools/make-forge-home.sh");
+        }
 
         final forge.card.CardRules rules =
                 FModel.getMagicDb().getCommonCards().getRules(OVERRIDDEN_CARD, false);
         if (rules == null) {
             throw new IllegalStateException(
-                OVERRIDDEN_CARD + " is not in the card database at all -- the overlay file is "
-                + "malformed and has replaced a working card with nothing");
+                OVERRIDDEN_CARD + " is not in the card database at all");
         }
         final List<String> keywords = new ArrayList<>();
         for (final String k : rules.getMainPart().getKeywords()) {
@@ -355,21 +363,20 @@ public final class Smoke {
                 + ", type=" + rules.getMainPart().getType()
                 + ", pt=" + rules.getMainPart().getPower() + "/" + rules.getMainPart().getToughness()
                 + ", keywords=" + keywords);
-        if (!rules.isCustom()) {
+        if (rules.isCustom()) {
             throw new IllegalStateException(
-                OVERRIDDEN_CARD + " loaded from the STOCK cardsfolder, not from "
-                + ForgeConstants.USER_CUSTOM_CARDS_DIR + " -- run ./tools/make-forge-home.sh");
+                OVERRIDDEN_CARD + " loaded as a CUSTOM card, not from the stock cardsfolder (D554)");
         }
         for (final String k : keywords) {
             if (OVERRIDDEN_KEYWORD.equalsIgnoreCase(k.trim())) {
                 throw new IllegalStateException(
-                    OVERRIDDEN_CARD + " still has " + OVERRIDDEN_KEYWORD
-                    + " -- the overlay did not take effect");
+                    OVERRIDDEN_CARD + " has " + OVERRIDDEN_KEYWORD + " in the engine's own script -- the "
+                    + "printed card has none; D14's overlay was retired by D554 on 2.0.16's corrected script");
             }
         }
-        System.out.println(OVERRIDDEN_CARD + " has no " + OVERRIDDEN_KEYWORD + ": OK");
+        System.out.println(OVERRIDDEN_CARD + " has no " + OVERRIDDEN_KEYWORD + ": OK (the engine's own script)");
 
-        // Deck legality with a custom card in it.  Limited is the 40-card
+        // Deck legality.  Limited is the 40-card
         // format, so its size range matches this deck and the answer is about
         // the cards rather than about the deck size.
         final String limited = forge.deck.DeckFormat.Limited.getDeckConformanceProblem(deck);

@@ -15,9 +15,10 @@
 #
 # This script builds that crash on purpose, in a SCRATCH Forge home under
 # var/crash-probe/ -- its own config.json, its own userDir and cacheDir, and a
-# custom-cards overlay holding D14's A.I.M. Scientists plus a Depower script
-# with `A:SP$ Empower` -- so the committed forge-home/ still holds exactly one
-# overlay file (hard rule 11) and nothing outside var/ is written.  Then it
+# custom-cards overlay holding a Depower script with `A:SP$ NoSuchApiType`
+# (`Empower` until the 2.0.16 port made it a real ApiType, D553) -- the only
+# custom card script anywhere, in a scratch home, since D554 retired D14's
+# overlay -- and nothing outside var/ is written.  Then it
 # asserts, for MtgTable (--transport null: no watchdog should be needed) and
 # for RecordMatch:
 #
@@ -48,14 +49,15 @@ rm -rf "$P"
 mkdir -p "$P/forge-home" "$P/forge/custom/cards" "$P/cache"
 ln -s "$FORGE_RES" "$P/forge-home/res"
 printf 'userDir=%s/forge/\ncacheDir=%s/cache/\n' "$P" "$P" > "$P/forge-home/forge.profile.properties"
-cp forge-home/custom-cards/*.txt "$P/forge/custom/cards/"
 # Depower is in decks/pacho-shield.dck (and so in both seats' libraries); an
-# overlay wins by name (D14's mechanism).  `Empower` is a 2.0.15 ApiType.
+# overlay wins by name (D14's mechanism).  `Empower`, the ApiType the
+# engine-upgrade lane found, is a real one from Forge 2.0.15 on, so since the
+# 2.0.16 port (D553) the probe names one no Forge release has.
 cat > "$P/forge/custom/cards/depower.txt" <<'CARD'
 Name:Depower
 ManaCost:2 U
 Types:Instant
-A:SP$ Empower | ValidTgts$ Creature | SpellDescription$ An ApiType the 2.0.14 jar does not have.
+A:SP$ NoSuchApiType | ValidTgts$ Creature | SpellDescription$ An ApiType no Forge engine has.
 Oracle:tools/check-engine-crash.sh -- a card the engine cannot build.
 CARD
 node -e '
@@ -102,7 +104,7 @@ run_case() {   # $1 label, $2 frame log, $3 server log, then the command
   check "exit code 1 (was 0 before D115)" exit_is_1 "$rc"
   check "prompt: ${secs}s, no stuck watchdog, no timeout" quick "$secs"
   check "stderr says ENGINE CRASHED" grep -q '^ENGINE CRASHED' "$out"
-  check "stderr carries the cause (the missing ApiType)" grep -q 'Empower not found in ApiType enum' "$out"
+  check "stderr carries the cause (the missing ApiType)" grep -q 'NoSuchApiType not found in ApiType enum' "$out"
   check "no stuck-watchdog concede" bash -c "! grep -q 'AUTO STUCK' '$out'"
   if [ -s "$frames" ]; then
     check "the frame log ends in \`over\`" [ "$(last_type "$frames")" = "over" ]

@@ -212,6 +212,14 @@ public final class HeadlessGuiBase implements IGuiBase {
     /** Only ever used for log banners (GuiBase.getHWInfo). */
     @Override public String getCurrentVersion() { return "mtg-table-headless"; }
 
+    /**
+     * New and abstract on {@code IGuiBase} in Forge 2.0.16 (D553): the
+     * User-Agent Forge's own HTTP downloads send.  This process downloads
+     * nothing (no card images, no update check), so it is only ever a label;
+     * it names no user and no host.
+     */
+    @Override public String getUserAgent() { return "Forge (mtg-table-headless)"; }
+
     @Override public String getAssetsDir() { return assetsDir; }
 
     // ------------------------------------------------------------------

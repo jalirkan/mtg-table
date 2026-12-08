@@ -30,6 +30,18 @@ A browser is not one.
 
 ## Amendments
 
+### 2026-12-07 — Forge 2.0.16: the same wire, four facts read from a new seam
+
+The engine is now Forge 2.0.16, the official release (D553–D556). **No frame changes shape**, and no field is added
+or removed. What the bridge reads to fill four of them changed with the engine's seam, and one engine label a client
+renders verbatim is now written by the bridge, as 2.0.14's engine wrote it; this entry records them so no reader has to infer them from the code. Decision
+**D553**. Held by the gate on 2.0.16 (10g's undo, the redaction checker over every fresh log) and the corpus
+re-recorded on it.
+
+| # | Section | Change | Source |
+|---|---|---|---|
+| M87 | §3, §4, §4.3, M8, M35 | **Forge 2.0.16's seam, under an unchanged wire.** (1) `input.selectable` (`cardIds`, `min`, `max`), `input.highlighted` and `input.weak` come from one `IGuiGame.setSelection(Selection)` **[jar]**, which replaced 2.0.14's `setSelectables` / `clearSelectables` / `setHighlighted` / `setWeaklySelectable` / `clearWeaklySelectable`; a `Selection` is a whole replacement, so each field is **replaced**, never accumulated. `highlighted` is the selection's `chosen` — the cards and players (`GameEntityView`s) the input has already chosen; a chosen stack entry has no wire id and is left out, as on 2.0.14. `selectable.playerIds` is still `InputPeek`'s (M66). (2) **`input.openZones` is derived from the selection** (§4.3): 2.0.16 deleted `tempShowZones`, `hideZones` and `restoreOldZones`; a selection that can pick (`max > 0`) opens the zones (never the battlefield or the stack) its cards are in, and an empty selection closes exactly those — Forge's desktop rule (`CMatchUI.setSelection`). `openZones` itself keeps its one caller (the exile hint). (3) **`state.undo` keeps M35's meaning** — mana abilities only — but is no longer read from `PlayerControllerHuman.canUndoLastAction()`: 2.0.16's own undo is a whole-game snapshot, which the bootstrap turns off (`UI_UNDO_MODE = Off`, hard rule 11), and the bridge reproduces 2.0.14's mana-ability undo itself (`WireGuiGame.manaUndoAvailable` / `manaUndo`); `act: undo` undoes the same. (4) **The priority prompt's Cancel still reads `Undo (n)` when a mana ability can be undone.** 2.0.16's `InputPassPriority` asks only the (off) snapshot undo and always writes `End Turn`; the bridge writes 2.0.14's label in its place for exactly that prompt's pair (`OK` / `End Turn` on an `InputPassPriority`) while 2.0.14's own predicate holds (`manaUndoAvailable`) — the string `Undo (n)`, `n` the engine's own `MagicStack.getUndoStackSize()`; no rule is computed — and `act: buttonCancel` there runs the same guarded mana undo as `act: undo`, as 2.0.14's `onCancel` did. Otherwise the label is the engine's, `End Turn`. A client still renders the label verbatim and sends `buttonCancel` (D553 point 15). `act: passPriority` keeps its meaning (`IGameController.passPriority()` is gone; the act calls `InputPassPriority.passPriority()`), and so does `act: setYield` (the yield store alone, not 2.0.16's immediate pass). | D553; javap of the 2.0.16 jar |
+
 ### 2026-11-21 — the session header's search version is search-v6
 
 The live search seat now thinks twice as long a searched decision and one turn further ahead (D549's `ms=3000` and
@@ -837,8 +849,8 @@ re-arms the guard, and the next `input` is that game's first.
     "seed": 42,
     "gameNumber": 1,
     "gameCount": 3,
-    "forgeVersion": "2.0.14",
-    "forgeJarSha256": "3f6c…",
+    "forgeVersion": "2.0.16-SNAPSHOT-11.11",
+    "forgeJarSha256": "16b9…",
     "unsupportedCards": [],
     "players": [
       { "id": 0, "name": "Pacho",    "isAi": false },
@@ -1326,8 +1338,11 @@ from `handleGameEvents` and from inside value-returning `IGuiGame` methods.
   seat's. `depth` is how many *mana abilities* are on the undo stack — Forge
   clears it at every phase change and whenever a non-undoable ability is
   activated — and `buttons.cancel.label` is independently `Undo (n)` whenever
-  `InputPassPriority` is up, which is the same fact arriving through the button
-  the engine labelled. If the two ever disagree, the label wins.
+  `InputPassPriority` is up and a mana ability can be undone, the same fact
+  arriving through the button. On Forge 2.0.16 the bridge writes both, from
+  2.0.14's own predicate and the engine's own undo stack (amendment **M87**,
+  D553 points 10 and 15); `buttonCancel` there undoes. If the two ever disagree,
+  the label wins.
 - **`playable` is what the seat may play from outside the battlefield, or
   `null`** (amendment **M61**, D413). At the seat's own priority it lists each
   of its own cards in `hand`, `graveyard`, `exile`, `command` or on top of its
@@ -1935,9 +1950,10 @@ rarely empty; a frame with only `phase` events is normal and animates nothing.
 ## 4. The `input` body
 
 What the engine currently wants from the player. Assembled from Forge's
-`showPromptMessage` + `updateButtons` + `setSelectables` / `setHighlighted` /
-`setWeaklySelectable` / `setCard` / `tempShowZones`, and therefore emitted **from
-the EDT**, not the game thread.
+`showPromptMessage` + `updateButtons` + `setSelection` / `setCard` (on Forge
+2.0.16; on 2.0.14 the selection arrived as `setSelectables` / `setHighlighted` /
+`setWeaklySelectable` and the zones as `tempShowZones` — amendment **M87**), and
+therefore emitted **from the EDT**, not the game thread.
 
 ```json
 { "v": 1, "seq": 129, "t": 1757600000200, "type": "input",
@@ -1963,14 +1979,14 @@ the EDT**, not the game thread.
 | `prompt` | The engine's own prompt text. Rendered verbatim; never rewritten. |
 | `focusCardId` | Card id the prompt is about, or `null`. |
 | `focusCard` | **The serialised card** for `focusCardId`, or `null`. `IGuiGame.setCard` / `setPanelSelection` are frequently pushed with a card that is **not in the snapshot** — a library card during surveil or `willPutCardOnTop` — so an id alone renders blank. Produced by the one serialising function (§3.3). |
-| `buttons.ok` / `.cancel` | Label and enabled flag, straight from `updateButtons`. **Render the label verbatim**: `Undo (2)`, `End Turn` and `Auto` are engine labels, not client features (§2.2). |
+| `buttons.ok` / `.cancel` | Label and enabled flag, straight from `updateButtons`. **Render the label verbatim**: `Undo (2)`, `End Turn` and `Auto` are engine labels, not client features (§2.2); on Forge 2.0.16 the priority prompt's `Undo (n)` is written by the bridge in 2.0.14's words (amendment **M87**). |
 | `buttons.focus` | `"ok"` \| `"cancel"` \| `null` — `updateButtons`' sixth argument, `focus1` **[jar]**, which says which button the desktop would have focused (amendment **M39**). **Space activates the focused button**, and that is the whole reason the field exists: "space = OK" is not a Forge shortcut, it is Swing button focus. A client binds Space to `buttonOk` / `buttonCancel` per this field and to `passPriority` when it is `null`. **`focus1` is a `boolean`** — it names button 1, the OK button — so this emitter writes `"ok"` or `null` and never `"cancel"`. The type keeps the third value because a client must not assume the engine can only focus one of the two buttons, and because `"cancel"` is the honest encoding the day `updateButtons` grows a `focus2`. |
 | `selectable.cardIds` | **The explicit selection set** — the ids `setSelectables` named for a *choice*: targeting, discard, declare blockers, `InputSelectEntities`. It is **not** the set of cards the engine will accept a click on (amendment M8): `InputPassPriority` never calls `setSelectables`, so at your own main phase this is `[]` and your hand is still clickable. May contain an id that is **not** in this frame's `state` (a library card that is a legal target): render nothing for it, never throw. |
 | `selectable.min` / `.max` | How many, for that explicit choice. Both `0` when there is none. |
 | `selectable.mode` | `"cards"` \| `"players"` \| `"none"`. `"none"` means *no explicit selection is outstanding* — not "nothing is clickable". Computed from `cardIds` alone (`"players"` is not emitted): a player-only choice reads `"none"`, and `playerIds` (M66) is where it shows. |
 | `selectable.playerIds` | Amendment **M66**: the players a `clickPlayer` would be taken for in this input, `[]` when a player click does nothing here, `null` when the bridge cannot say; absent before M66. See M66 for each input's rule. |
 | `selectable.chosen` | Amendment **M65**: `{cardIds, playerIds, blocks, attacks}`, what the seat has already chosen in this input — targets, list entries, or a declaration's blockers / attackers (which `state.combat` does not show until the declaration ends); `null` when no selection is up or the bridge cannot say; absent before M65. |
-| `highlighted` | Card ids to emphasise without making clickable. |
+| `highlighted` | Ids to emphasise without making clickable: what the input has already chosen (Forge's `Selection.chosen`, cards and players; amendment **M87**), replaced whole with each selection. |
 | `weak` | Card ids from `setWeaklySelectable` — Forge's "this would be tapped by Auto" hint. It is a multiset on Forge's side (a count of 2 means *Auto would tap it*); the wire carries the distinct ids. `[]` until M5. |
 | `openZones` | Zone panels the engine asked the client to open: `[{playerId, zones:["graveyard","exile"]}]`. A **hint**, not a question — see §4.3. `[]` most of the time. |
 
@@ -2040,6 +2056,15 @@ every 250 ms; and the Cancel clause takes 311 flagged frames to 40 in
 renders no banner at all: there is no thread there to be wedged.
 
 ### 4.3 `openZones` is a hint, and was never a question
+
+*On Forge 2.0.16 (amendment **M87**, D553)* `tempShowZones`, `hideZones` and
+`restoreOldZones` are gone and `openZones` is a default with one caller; the hint
+is derived from the selection instead — a selection that can pick opens the zones
+its cards are in (every zone but the battlefield and the stack, the last
+snapshot's placement), and an empty selection closes exactly those, which is the
+rule Forge's desktop now follows in `CMatchUI.setSelection`. It carries player
+ids and zone names only, for cards the selection already put on the wire. The
+rest of this section is the 2.0.14 reasoning, and it holds for the new source too.
 
 `openZones`, `tempShowZones`, `hideZones` and `restoreOldZones` **reveal
 nothing**. `PlayerZoneUpdate` is `(PlayerView, Set<ZoneType>)` **[jar]** — there
@@ -2151,7 +2176,7 @@ them to a human seat:
 | `choose_list` | yes | every human-seat fixture |
 | `order` | yes | `human-auto-*.jsonl` |
 | `ability_menu` | yes | `human-auto-42`, `human-ability-42` |
-| `assign_damage` | yes | `human-trample-7`, `human-ability-42` |
+| `assign_damage` | yes | `human-trample-12` (`human-trample-7` in the frozen 2.0.14 corpus), `human-ability-42` |
 | `choose_entities` (+ `delayedReveal`) | yes | `human-search-7` — `decks/search-probe.dck` |
 | `assign_amount` | yes | `human-amount-7` — `decks/amount-probe.dck` |
 | `confirm` | yes, **and `FPref.UI_MANA_LOST_PROMPT` is now on by default** (M40) | `human-amount-7` |
@@ -2472,7 +2497,7 @@ Line 0 is **not** a frame. It is the session header, distinguished by
 
 ```json
 {"v":1,"kind":"session","gameId":"g1","startedAt":"2026-09-11T20:14:03Z","seed":42,
- "forgeVersion":"2.0.14","forgeJarSha256":"3f6c…","seat":0,
+ "forgeVersion":"2.0.16-SNAPSHOT-11.11","forgeJarSha256":"16b9…","seat":0,
  "decks":[{"player":0,"path":"decks/pacho-shield.dck","sha256":"9ab1…","cards":40},
           {"player":1,"path":null,"sha256":null,"cards":40}]}
 ```
@@ -2621,8 +2646,10 @@ any other AI-vs-AI log already knows; follow mode is a transport, not a protocol
 
 `fixtures/games/` holds **engine-produced** recordings and nothing else; they are
 the drift contract between `Snap.java` and `protocol.ts`, and
-`web/test/fixtures.test.ts` globs exactly that directory. Each file is there for
-a reason:
+`web/test/fixtures.test.ts` globs exactly that directory. It is the **living**
+corpus, recorded on the pinned engine; the 2.0.14 recordings are kept frozen in
+`fixtures/games-2.0.14/` for the tests that pin particular frames (D555,
+`web/CLAUDE.md`'s *Two corpora*). Each file is there for a reason:
 
 | file | why it exists |
 |---|---|
@@ -2631,7 +2658,7 @@ a reason:
 | `disjoint.jsonl` | the first recording whose two seats play **different** decks, which is the only way a name-based redaction assertion can tell a leak from a coincidence (§8.3). `pacho-shield` vs `morph-probe`, seed 99 |
 | `future-sight.jsonl` | `decks/future-sight-probe.dck` (22 Island + 18 Future Sight) vs `morph-probe` — the only recording in which **`library.cards` is non-empty**. No card in `pacho-shield` or `morph-probe` runs a continuous `MayLookAt` static, so before it, §3.4's amendment was proved only by the shape of an empty array. 98 frames carry a revealed top card; it is a two-deck recording as well |
 | `human-auto-{42,7,2026}.jsonl` | **the first recordings with a seat in them** (M2): `pacho-shield` played by `AutoTransport`'s scripted policy against the AI, at seeds 42 / 7 / 2026. They are where `input`, `ask`, `answer`, `act` and `notice` stop being hand-written (§8.4). Ask kinds actually dispatched, after amendment **M14** re-recorded them: `choose_list`, `order`, **`ability_menu`** (7 at seed 42, 1 at seed 7) and **`assign_damage`** (1 at seed 42 — the primary deck reaches it for the first time, because the menu is what lets this policy cast a creature at all). Before M14 the three of them dispatched `choose_list` and `order` and nothing else |
-| `human-trample-7.jsonl` | `decks/trample-probe.dck` (18 Forest + 22 Garruk's Companion, a 3/2 **trampler**) vs `morph-probe`, seed 7 — the only recording that reaches **`assign_damage`**, the kind §5.3 calls the worst trap of the eleven. `PlayerControllerHuman.java:289` only asks the GUI when the attacker has trample or is blocked by more than one creature, and neither deck above can produce either. Its one ask carries the defender at index 0 with `lethal: null` and a **face-down** blocker at index 1 with `lethal: 2` — so it is evidence for the option gate as well |
+| `human-trample-12.jsonl` | `decks/trample-probe.dck` (18 Forest + 22 Garruk's Companion, a 3/2 **trampler**) vs `morph-probe`, seed 12 (seed 7 on 2.0.14, `human-trample-7` in the frozen corpus; seeds 1–11 ask no `assign_damage` on 2.0.16, D555) — the only recording that reaches **`assign_damage`**, the kind §5.3 calls the worst trap of the eleven. `PlayerControllerHuman.java:289` only asks the GUI when the attacker has trample or is blocked by more than one creature, and neither deck above can produce either. Its one ask carries the defender at index 0 with `lethal: null` and a **face-down** blocker at index 1 with `lethal: 2` — so it is evidence for the option gate as well |
 | `human-yield-13.jsonl` | `decks/yield-probe.dck` (18 Forest + 22 **Thallid**) at seed 13, recorded by `tools/ws-auto-play.mjs --comfort --require-yield-repeat` — the only recording that proves **auto-yield's behaviour** rather than its wire. Thallid's `At the beginning of your upkeep…` trigger is mandatory, so the same `stack[].yieldKey` returns to the top of the stack every turn: after `setYield {mode:"yes"}` the handle reappears on top four times (turns 5, 7, 9, 11) and **no `input` carrying `buttons.ok.enabled` is pushed while it is there**, which is `PlayerControllerHuman.chooseSpellAbilityToPlay` returning null without raising an `InputPassPriority` at all. Every other recording could only show `yielded:"yes"`, i.e. the store being *written* |
 | `human-scry-7.jsonl` | `decks/scry-probe.dck` (24 Island + 16 Opt) vs `morph-probe`, seed 7 — the only recording in which **`input.focusCard` is non-null**. Scry 1 with `UI_SELECT_FROM_CARD_DISPLAYS` off (decision **D13**) routes to `willPutCardOnTop`, which pushes `setCard` on the **game thread** with a card that is in the viewer's *library* and therefore not in the snapshot (amendment H's whole reason). 24 such pushes, 12 of them naming a card no frame of the log contains |
 

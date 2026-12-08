@@ -10,7 +10,7 @@
 **`isGameThread()` is not the whole rule.** It is a bare
 **cached pool** named `Game`, so anything hopped onto it runs on a *second*
 4. **Never call `FModel.getDecks()`** or anything reaching
-5. **Do not call `Game.setNoGUIUser()`** — it exists in the 2.0.15 source checkout
+5. **Do not call `Game.setNoGUIUser()`** — an engine-wide flag the bridge has never
 6. **Run the JVM with exactly:**
 7. **Licence is GPL-3.0-or-later for the whole repo.** Copy **no** code from
 8. **Hidden information: exactly one card-serialisation function,** and exactly
@@ -20,7 +20,7 @@
 10. **The lints are part of the build.** `tools/lint-bridge.sh` runs from
 **and `tools/`** (**D182** — `tools/audit-deck/AuditDeck.java` boots the same
 - **1. what destroys the user's data** — `FModel.getDecks()` renames and
-- **2. what the pinned jar lacks** (hard rule 5);
+- **2. what the 2.0.14 jar lacked and nothing here needs** (hard rule 5);
 - **3. the hidden-information accessors** — each returns the real card
 - **4 and 4b. the two calls allowed exactly once** (`getAlternateState`, in
 - **5. `CardView` outside the serialiser** (below);
@@ -30,19 +30,19 @@
 **M36**). The rule derives its receivers from every identifier *declared*
 **Every rule is proven to FIRE, on every build** (**D180**, the guards
 **Threads.** `ThreadUtil.isGameThread()` is a bare
-11. **The bootstrap sets three things before the first game, in every process,
+11. **The bootstrap settles six preferences before the first game, in every
 - **asserted before** `initialize`: `FPref.LOAD_CARD_SCRIPTS_LAZILY` is
-- **set before** `initialize`:
-**D111** keeps it at one: **no hand-written card script, and no copy of a
-- **set immediately after** `initialize`:
-**never `save()`**. Decision **D13**: with the pref on, a scry 1 ships the
+- **set before** `initialize`: nothing. **The game loads no custom card
+**No hand-written card script, and no copy of a newer Forge's scripts, is
+- **set immediately after** `initialize`, each in memory, **never
 - **Never pass `--release`** — a JRE image has no `ct.sym`. Plain output is Java
-- **The engine: Forge 2.0.14 at `~/forge`, and only that.** Fat jar
-- **How it was obtained:** it is the user's own install, Forge's `.tar.bz2`
-- **How it is pinned:** `config.json`'s `forgeJar` names it by path, `~/` for the home directory
+- **The engine: Forge 2.0.16, the official tagged release `forge-2.0.16`, at
+**D553**–**D556**). **`tools/forge-engine.json` is the pin** and the one place
+- **How it is obtained:** `./tools/get-forge.sh` (**D556**) installs the pin
+- **How it is pinned:** `config.json`'s `forgeJar` names it by a path relative
 - **What may replace it (D109, D110):** only an asset of a **tagged official
-- **`~/forge` and `~/.forge` stay untouched, always** — before a switch, after
-- **Reality Fracture (FRA) is not in this engine.** Its edition file lists 43
+- **`~/forge` and `~/.forge` stay untouched, always.** `~/forge` holds the
+- **Reality Fracture (FRA) and Star Trek are in this engine.** The 2026-12-07
 **`./scripts/play.sh` is the M3 command and M6's headline one** — check-forge →
 **M6 changed two defaults and PLAN.md §M6's one-line command is why.** A bare
 **Match setup (amendment M44, D105–D108) chose what the seat plays against.**
@@ -73,18 +73,24 @@
 **and anything it sends in that window is dropped with no reply** (amendment M20
 **Playing the console game.** `--transport console` is a real seat: it prints the
 **D35**'s ceilings, so for those two `AskSelfTest` is the only check that runs at
-**That last sentence was true of the source checkout of 2026-09-11, and is no
+**confirm every signature with `javap` against the jar before using it**:
 **Only the last `GATE_KEEP_RUNS` runs are kept** (default **20**, this one
 **D121**, because their order follows HotSpot identity hashes;
 **9c**, **M5's exit criterion** (`tools/ten-games.sh`: ten consecutive
 **`sideboard` ask**, which needs a session that survives `over`
 **eight fresh `--transport ws` servers** — the `ws-smoke` doorstep test (10a), its
 **three games back to back over one socket** (`--games 3 --comfort`), which is
+**The gate runs on the pinned engine or not at all** (D556, the review): it
 **The gate's ports are not the live ones:** `WSPORT` defaults to **9644**, so a
 **`GATE_ONLY="<job> …"` runs those jobs alone** (**D291**), over a build you
 **Adding a step is adding a JOB** (D129): a function that prints its own `===`
 **Every JVM step runs under `timeout`** (`GAME_TIMEOUT`, default 300 s,
 **CI runs the gate's engine-free half, and only that**
+1. **The pin has one source: `tools/forge-engine.json`.** `config.json` carries
+2. **`get-forge.sh` writes only `var/forge-engine/`.** Its guard resolves the
+3. **One copy on disk.** Another checkout's verified engine is hard-linked, never
+4. **Every entry point installs it, nobody types it.** `bridge/build.sh`,
+5. **`FORGE_JAR=` stays the way to measure another engine.** An explicit
 **Never pass `--pre-amendment` to `check-redaction.mjs`.** It downgrades a
 **`--client-log` is different and is safe to pass** (amendment M17): it relaxes
 **And never pass `--opponent-library-ok`,** which gets the identical treatment:
@@ -116,6 +122,8 @@
 7. **Prepare exposes the paint, once, in the file** (**D198**). The arena draws a
 **The relief cache is the tier's second folder** (**D225**): `personal/relief/`,
 **`npm --prefix web test` is hermetic, and it is kept that way by
+**Two corpora of recordings, and a new test reads the living one** (**D555**).
+**The frozen directory is never re-recorded, edited or added to**; a new test uses
 1. **Nothing under `web/src/render/` may import CSS at module level.** There is
 **`node`** environment, and neither can load a stylesheet; a component that
 2. **`CardTile` is THE card renderer.** Every card in every zone — battlefield,
@@ -271,7 +279,6 @@
 **The credit never shrinks while the chip can** (D265 point 2, amended
 **The decision bar is one line of items, and the prompt at most two lines**
 2. **The figure budget serves the viewer's seat first** (**D266**).
-span: does not play on the engine we run
 span: `GuiBase.setInterface(new HeadlessGuiBase(...))` is the FIRST Forge call in any process.
 span: Never touch `forge.GuiDesktop`
 span: `IGuiBase.isGuiThread()` must be `"mtg-table-EDT".equals(Thread.currentThread().getName())`,
@@ -292,7 +299,7 @@ span: Never hardcode the jar path in Java.
 span: The lints are part of the build.
 span: `./tools/lint-bridge.sh --list-rules` is the list of what it rejects
 span: 1. what destroys the user's data
-span: 2. what the pinned jar lacks
+span: 2. what the 2.0.14 jar lacked and nothing here needs
 span: 3. the hidden-information accessors
 span: 4 and 4b. the two calls allowed exactly once
 span: 5. `CardView` outside the serialiser
@@ -308,22 +315,20 @@ span: that rule's id and no other
 span: A rule with no case fails it
 span: every one of the eight thread names we create
 span: `tools/lint-bridge.sh` section 6
-span: The bootstrap sets three things before the first game, in every process, and the ordering around `FModel.initialize` is load-bearing.
-span: no hand-written card script, and no copy of a newer Forge's scripts, goes there to bring a new set in early
+span: The bootstrap settles six preferences before the first game, in every process, and the ordering around `FModel.initialize` is load-bearing.
+span: The game loads no custom card script
+span: No hand-written card script, and no copy of a newer Forge's scripts, is ever added to bring a card in early
 span: set immediately after
 span: OpenJDK 21 JRE only — there is no `javac` binary.
 span: Never pass `--release`
 span: Do not install them.
-span: The engine: Forge 2.0.14 at `~/forge`, and only that.
-span: 39,383,858 bytes, sha256 `3c0a7c385b9207e593fe149255e00d1cd7e556809f138568d07e3828b78e5dd9`
-span: How it was obtained:
-span: The one exception is CI
-span: it must print the one above
+span: The engine: Forge 2.0.16, the official tagged release `forge-2.0.16`, at `var/forge-engine/2.0.16/` in each checkout, and only that
+span: `tools/forge-engine.json` is the pin
 span: What may replace it (D109, D110):
 span: tagged official Forge release
-span: `~/forge` and `~/.forge` stay untouched, always
-span: Reality Fracture (FRA) is not in this engine.
-span: 19 ok, 31 missing, 0 broken
+span: The next engine is a hand edit of `tools/forge-engine.json` from the release's real bytes, reviewed like code
+span: `~/forge` and `~/.forge` stay untouched, always.
+span: Reality Fracture (FRA) and Star Trek are in this engine.
 span: `./scripts/play.sh` is the M3 command and M6's headline one
 span: M6 changed two defaults and PLAN.md §M6's one-line command is why.
 span: as long as the browser is connected
@@ -360,7 +365,7 @@ span: Every reveal path in Forge
 span: The arena's spec (M7 Tier 1).
 span: Tier 2's asset landscape.
 span: Tier 2's spec, the manifestation stage.
-span: Why Forge stays 2.0.14
+span: Why Forge stayed 2.0.14 until an official release
 span: The cube lab's manual
 span: The personal tier's manual
 span: no rules logic in the client
@@ -392,12 +397,12 @@ span: Playing the console game.
 span: the label is the engine's
 span: once `overEmitted` is set, only `over` is emitted
 span: The ask's push is not covered
-span: slightly ahead of the 2.0.14 jar we compile against
+span: 2.0.16 jar we compile against
 span: never copy-paste from it
 span: confirm every signature with `javap` against the jar before using it
-span: That last sentence was true of the source checkout of 2026-09-11, and is no longer true of `IGuiGame` in Forge's later daily builds.
-span: run `./tools/javap-seam-diff.sh <pinned.jar> <other.jar>` before believing either paragraph
-span: There are 37 members and the class will not compile without it
+span: `IGuiBase` is no longer byte-identical: `getUserAgent()` is new
+span: against any jar other than the pinned one, run `./tools/javap-seam-diff.sh <pinned.jar> <other.jar>` before believing this paragraph
+span: There are 27 members and the class will not compile without it
 span: `check-all.sh` is what you run before saying you are done
 span: since the gate-speed lane it runs its steps CONCURRENTLY
 span: `GATE_JOBS=1` is the serial gate
@@ -412,14 +417,19 @@ span: eight fresh `--transport ws` servers
 span: three games back to back over one socket
 span: It plays `decks/yield-probe.dck`
 span: Since the 2026-09-27 hardening pass 10g's server runs with `MTGTABLE_HOLD_GAME_END_MS=2000`
+span: The gate runs on the pinned engine or not at all
 span: The gate's ports are not the live ones:
 span: `GATE_ONLY="<job> …"` runs those jobs alone
 span: Adding a step is adding a JOB
 span: Every JVM step runs under `timeout`
 span: CI runs the gate's engine-free half, and only that
-span: It is the one place anything downloads the engine, and the pin still holds there
-span: a self-test that starts needing `res/` fails CI first
+span: It installs the engine the way a checkout does, and the pin holds there
+span: a self-test that starts needing a Forge home fails CI first
 span: A green CI run is a subset of a green gate, never a substitute: `check-all.sh` is still what you run before saying you are done.
+span: The pin has one source: `tools/forge-engine.json`.
+span: `get-forge.sh` writes only `var/forge-engine/`.
+span: Every entry point installs it, nobody types it.
+span: `FORGE_JAR=` stays the way to measure another engine.
 span: Never pass `--pre-amendment` to `check-redaction.mjs`.
 span: `--client-log` is different and is safe to pass
 span: And never pass `--opponent-library-ok`,
@@ -463,6 +473,8 @@ span: `--joints bind|rest` reads the joints and the vertices in ONE pose
 span: Prepare exposes the paint, once, in the file
 span: The relief cache is the tier's second folder
 span: `npm --prefix web test` is hermetic, and it is kept that way by `MTGTABLE_WS_LOGS`.
+span: Two corpora of recordings, and a new test reads the living one
+span: The frozen directory is never re-recorded, edited or added to
 span: Nothing under `web/src/render/` may import CSS at module level.
 span: `CardTile` is THE card renderer.
 span: M7's arena has its own single card renderer, `arena/scene/CardPlane.tsx`

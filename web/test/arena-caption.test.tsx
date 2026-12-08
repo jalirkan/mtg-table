@@ -119,13 +119,13 @@ test('the corpus sweep rendered the strip and marked names', () => {
     `arena-caption: ${String(rendered)} cursors of ${String(FIXTURES.length)} logs rendered (${String(shown)} with a caption, ` +
       `${String(marked)} marked card names checked), and ${String(liveRendered)} live snapshots`,
   );
-  expect(shown).toBeGreaterThan(5000);
+  expect(shown).toBeGreaterThan(4000);   // D555: 4,145 on the living corpus (2.0.16); over 5,000 on 2.0.14's
   expect(marked).toBeGreaterThan(2000);
   expect(liveRendered).toBeGreaterThan(3000);
 });
 
 test('the strip: a turn marker, the earlier lines dimmed above, the frame’s lines, and nothing else', () => {
-  const log = logOf('fixtures/games/g1.jsonl');
+  const log = logOf('fixtures/games-2.0.14/g1.jsonl');   // D555: pins g1@208 -- the FROZEN corpus
   const caption = captionAt(captionIndexOf(log.header, log.frames), 208);
   expect(caption).not.toBeNull();
   const html = render(caption);

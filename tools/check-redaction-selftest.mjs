@@ -809,6 +809,63 @@ for (const file of ['a6-library-reveal-is-not-a-whitelist.jsonl', 'a6-opponent-h
   }
 }
 
+// --- A10 and the stack (report 14 section 4.5, D553) -------------------------
+// A notice naming a card the previous state shows FACE UP on the stack names a
+// public card and passes; a notice naming a card the same state shows as a stub
+// in the opponent's hand still fails.  Built from the first committed recording
+// with such a state: its lines up to that state, then the planted notice, read
+// as a --partial prefix (nothing after it could make the notice right or wrong).
+{
+  const { checkFile } = await import('./check-redaction.mjs');
+  let built = null;
+  for (const f of readdirSync('fixtures/games').filter((n) => n.endsWith('.jsonl')).sort()) {
+    const L = readFileSync(`fixtures/games/${f}`, 'utf8').split('\n').filter(Boolean);
+    const seat = JSON.parse(L[0]).seat ?? 0;
+    // the stack card's last zone listing must be a stub in the opponent's hand: the case the gap missed
+    const lastListing = new Map();
+    for (let i = 1; i < L.length && built === null; i++) {
+      const o = JSON.parse(L[i]);
+      if (o.type !== 'state') continue;
+      const opp = o.body.players.find((p) => p.id !== seat);
+      const stackCard = (o.body.stackCards ?? []).find((c) => c.hidden !== true && typeof c.name === 'string' && c.name !== ''
+        && c.owner !== seat && lastListing.get(c.id) === 'opponent-hand-stub');
+      const stub = (opp?.zones?.hand?.cards ?? []).find((c) => c.hidden === true);
+      if (stackCard && stub) built = { f, lines: L.slice(0, i + 1), seq: o.seq, stackCard, stub };
+      for (const p of o.body.players) {
+        for (const [zone, z] of Object.entries(p.zones ?? {})) {
+          for (const c of z?.cards ?? []) {
+            lastListing.set(c.id, p.id !== seat && zone === 'hand' && c.hidden === true ? 'opponent-hand-stub' : zone);
+          }
+        }
+      }
+    }
+    if (built !== null) break;
+  }
+  if (built === null) bad('A10/stack: no committed recording has a state with an opponent\'s face-up stack card and a hand stub to build the control from');
+  else {
+    const notice = (title) => `${built.lines.join('\n')}\n${JSON.stringify({ v: 1, seq: built.seq + 1, t: 0, dir: 's2c', type: 'notice', body: { level: 'info', title, text: '' } })}\n`;
+    const pub = checkFile('a10-stack-card.jsonl', { partial: true, text: notice(`${built.stackCard.name} (${built.stackCard.id})`) });
+    const hid = checkFile('a10-hand-stub.jsonl', { partial: true, text: notice(`Something (${built.stub.id})`) });
+    const named = (r) => [...r.problems, ...r.undecided].some((p) => p.includes('which the last snapshot concealed'));
+    if (named(pub)) bad(`A10/stack: a notice naming card ${built.stackCard.id}, face up on the stack in the state before it (${built.f}), was flagged: ${pub.problems[0]}`);
+    else if (!hid.problems.some((p) => p.includes('which the last snapshot concealed'))) bad(`A10/stack: a notice naming card ${built.stub.id}, a stub in the opponent's hand (${built.f}), was NOT flagged -- the negative control`);
+    else console.log(`  ok    A10 and the stack (${built.f}): a notice naming the face-up stack card ${built.stackCard.id} passes; one naming the hand stub ${built.stub.id} fails`);
+
+    // The third control: the same state with that stack card FACE DOWN, its face
+    // blanked the way the gate blanks one this seat may not see (hard rule 8:
+    // name "", setCode "???", alt null).  The stack is not a door for it: a
+    // notice naming it must still fail.
+    const last = JSON.parse(built.lines[built.lines.length - 1]);
+    last.body.stackCards = last.body.stackCards.map((c) => c.id !== built.stackCard.id ? c
+      : { ...c, name: '', faceDown: true, setCode: '???', alt: null });
+    const downLines = [...built.lines.slice(0, -1), JSON.stringify(last)];
+    const downText = `${downLines.join('\n')}\n${JSON.stringify({ v: 1, seq: built.seq + 1, t: 0, dir: 's2c', type: 'notice', body: { level: 'info', title: `Something (${built.stackCard.id})`, text: '' } })}\n`;
+    const down = checkFile('a10-stack-face-down.jsonl', { partial: true, text: downText });
+    if (!down.problems.some((p) => p.includes('which the last snapshot concealed'))) bad(`A10/stack: a notice naming card ${built.stackCard.id}, FACE DOWN with a blank name on the stack in the state before it (${built.f}), was NOT flagged -- the stack let a concealed card through; got ${down.problems[0] ?? 'a pass'}`);
+    else console.log(`  ok    A10 and the stack (${built.f}): the same card face down with a blank name on the stack -- a notice naming it fails`);
+  }
+}
+
 if (failures > 0) {
   console.log(`\ncheck-redaction self-test FAILED (${failures})`);
   process.exit(1);

@@ -56,8 +56,10 @@ import {
 } from '../src/status.ts';
 import { parseFrameLog } from '../src/transport/replay.ts';
 import * as raster from './prop-raster.ts';
+import { bothCorpora, FROZEN_GAMES } from './corpus.ts';
 
-const GAMES = fileURLToPath(new URL('../../fixtures/games/', import.meta.url));
+// D555: measured worsts over particular frames: the FROZEN corpus (web/test/corpus.ts).
+const GAMES = FROZEN_GAMES;
 const SYNTHETIC = fileURLToPath(new URL('../../fixtures/synthetic/', import.meta.url));
 const FILES = [
   ...readdirSync(GAMES).filter((n) => n.endsWith('.jsonl')).sort().map((n) => GAMES + n),
@@ -201,6 +203,24 @@ function eachState(transform: ((frame: StateFrame) => StateFrame) | null, visit:
   }
 }
 
+/**
+ * {@link eachState} over BOTH corpora (`bothCorpora()` in web/test/corpus.ts, D555):
+ * the sweep's assertions run on both, its census and its control on the frozen one.
+ */
+function eachCorpusState(
+  transform: ((frame: StateFrame) => StateFrame) | null,
+  visit: (state: ClientState, file: string, stats: boolean) => void,
+): void {
+  for (const cf of bothCorpora()) {
+    const log = parseFrameLog(readFileSync(cf.path, 'utf8'));
+    let state = initialState(log.header);
+    for (const frame of log.frames) {
+      state = reduce(state, (frame.type === 'state' && transform !== null ? transform(frame as StateFrame) : frame) as Frame);
+      if (frame.type === 'state') visit(state, cf.label, cf.corpus === 'frozen');
+    }
+  }
+}
+
 /** EVERY card of a frame handed keywords — stubs and face-down cards included. */
 function hostile(frame: StateFrame): StateFrame {
   const copy = structuredClone(frame);
@@ -219,24 +239,29 @@ function placementOf(placed: Layout, id: number): Layout['placements'][number] |
 
 test('status: over every frame of the corpus, every strip belongs to a face-up battlefield card — and hostile, no keyword reaches a concealed one', () => {
   const census = { frames: 0, strips: 0, withBar: 0, withPips: 0, withMarks: 0, withKeywords: 0, concealedCreatures: 0 };
-  eachState(null, (state) => {
-    census.frames += 1;
+  let livingFrames = 0;
+  eachCorpusState(null, (state, file, stats) => {
+    if (stats) census.frames += 1;
+    else livingFrames += 1;
     const placed = layout(state, raster.PRESENCE);
     const poses = raster.posesOf(state);
     const strips = statusLayout(placed, poses);
     for (const pose of poses.values()) {
       const p = placementOf(placed, pose.cardId);
       if (pose.anonymous || (p !== undefined && (p.back || isHidden(p.card) || isFaceDown(p.card)))) {
-        census.concealedCreatures += 1;
-        assert.ok(!strips.has(pose.cardId), `a concealed creature #${String(pose.cardId)} carries a strip`);
+        if (stats) census.concealedCreatures += 1;
+        assert.ok(!strips.has(pose.cardId), `${file}: a concealed creature #${String(pose.cardId)} carries a strip`);
       }
     }
     for (const strip of strips.values()) {
       const p = placementOf(placed, strip.cardId);
-      assert.ok(p !== undefined, 'a strip for a card not on the table');
-      assert.equal(p.back, false, 'a strip over a back');
-      assert.equal(isHidden(p.card) || isFaceDown(p.card), false, 'a strip over a concealed card');
+      assert.ok(p !== undefined, `${file}: a strip for a card not on the table`);
+      assert.equal(p.back, false, `${file}: a strip over a back`);
+      assert.equal(isHidden(p.card) || isFaceDown(p.card), false, `${file}: a strip over a concealed card`);
       assert.equal(p.card.zone, 'battlefield');
+      const own = keywordsOf(p.card);
+      for (const keyword of strip.keywords) assert.ok(own.includes(keyword), `${file}: #${String(strip.cardId)}'s strip carries ${keyword}, which its card does not`);
+      if (!stats) continue;
       census.strips += 1;
       if (strip.hp !== null) census.withBar += 1;
       if (strip.pips > 0) census.withPips += 1;
@@ -244,8 +269,6 @@ test('status: over every frame of the corpus, every strip belongs to a face-up b
       // D220: the villain recording is the corpus's first on M49's wire, so a strip
       // may carry keywords now — every one of them the card's OWN, as the wire
       // named it (a strip invents none, and a pre-M49 card carries none).
-      const own = keywordsOf(p.card);
-      for (const keyword of strip.keywords) assert.ok(own.includes(keyword), `#${String(strip.cardId)}'s strip carries ${keyword}, which its card does not`);
       if (strip.keywords.length > 0) census.withKeywords += 1;
     }
   });
@@ -261,14 +284,26 @@ test('status: over every frame of the corpus, every strip belongs to a face-up b
   // HOSTILE: every card carries keywords. The gates are what keep them off concealed cards.
   let keyworded = 0;
   let naiveLeaks = 0;
-  eachState(hostile, (state) => {
+  let livingStrips = 0;
+  eachCorpusState(hostile, (state, file, stats) => {
     const placed = layout(state, raster.PRESENCE);
     const poses = raster.posesOf(state);
     const strips: StatusLayout = statusLayout(placed, poses);
     for (const strip of strips.values()) {
       const p = placementOf(placed, strip.cardId)!;
-      assert.ok(!isHidden(p.card) && !isFaceDown(p.card) && !p.back, `hostile: keywords over concealed card #${String(strip.cardId)}`);
-      if (strip.keywords.length > 0) keyworded += 1;
+      assert.ok(!isHidden(p.card) && !isFaceDown(p.card) && !p.back, `${file} hostile: keywords over concealed card #${String(strip.cardId)}`);
+      if (!stats) livingStrips += 1;
+      else if (strip.keywords.length > 0) keyworded += 1;
+    }
+    if (!stats) {
+      // The gate itself, without the frozen corpus's control counts.
+      for (const pose of poses.values()) {
+        const p = placementOf(placed, pose.cardId);
+        if (p === undefined) continue;
+        const concealed = pose.anonymous || p.back || isHidden(p.card) || isFaceDown(p.card);
+        assert.equal(strippable(pose, p) && concealed, false, `${file}: a concealed card is strippable`);
+      }
+      return;
     }
     // THE NEGATIVE CONTROL: the same poses with the gates taken out — the pose's
     // card read raw, no `strippable`, no `cardStatus` null. It leaks.
@@ -282,6 +317,8 @@ test('status: over every frame of the corpus, every strip belongs to a face-up b
     }
   });
   console.log(`status hostile: ${String(keyworded)} keyworded strips, all face up; an ungated layout would have drawn ${String(naiveLeaks)} over concealed cards`);
+  assert.ok(livingFrames > 0 && livingStrips > 0, 'the living corpus was not swept (D555)');
+  console.log(`status: and ${String(livingFrames)} frames of the living corpus (${String(livingStrips)} hostile strips, all face up), the gates' assertions only (D555)`);
   assert.ok(keyworded > 1000, 'the hostile corpus drew no keyword at all — the sweep proves nothing');
   assert.ok(naiveLeaks > 100, 'the hostile corpus has no concealed creature for the gates to stop — the control proves nothing');
 });

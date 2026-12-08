@@ -22,7 +22,13 @@
 #                                 no tracked file names a home folder, this
 #                                 machine's host name or a personal address, and
 #                                 its selftest's plants each caught (D516; well
-#                                 under a second, no engine)
+#                                 under a second, no engine).  Then 2d:
+#                                 tools/get-forge-selftest.sh -- the engine pin's
+#                                 installer over a fake engine in var/: the
+#                                 download, idempotence, --check, the wrong
+#                                 hashes, the refusals under ~/forge and outside
+#                                 var/, the hard-linked copy (D556; a few
+#                                 seconds, no engine, no network)
 #   3. bridge/build.sh            javac + the six self-tests (build.sh re-runs 2b and 2)
 #   4. mtgtable.Smoke             boots the engine, proves the prefs and the card overlay
 #   5. mtgtable.RecordMatch       a FRESH recording into var/, not a committed fixture
@@ -290,10 +296,10 @@
 # (every dependency passed) in a fixed priority order whenever fewer than
 # GATE_JOBS are running.  The order constraints are dependencies, not luck:
 #
-#   - check-forge, lint (with 2b, the lint's self-test, and 2c, the public
-#     check, beside it) and build (steps 1-3) run first and alone -- every job
-#     but 2c depends on them (2c needs no build, and the build does not wait
-#     for it);
+#   - check-forge, lint (with 2b, the lint's self-test, 2c, the public check,
+#     and 2d, the engine pin's installer, beside it) and build (steps 1-3) run
+#     first and alone -- every job but 2c and 2d depends on them (they need no
+#     build, and the build does not wait for them);
 #   - step 6 depends on step 5 (it compares RecordMatch's fresh recording);
 #     6b's comparison on both of 6b's recordings; 9c's report on its fourteen
 #     rows;
@@ -366,6 +372,30 @@ unset MTG_TABLE_CONFIG
 # rule 9) and forge_home_make, which builds each job's Forge home.
 # shellcheck source=tools/config.sh
 . tools/config.sh
+
+# The engine the gate runs on (D556, the skeptic's review).  A gate run a merge
+# stands on runs on the PINNED engine: config.json names tools/forge-engine.json's
+# jar and $FORGE_JAR names no other file (forge_jar_is_pinned compares files, so a
+# FORGE_JAR exported with the pinned jar's own path is still pinned).  An
+# unpinned gate -- a FORGE_JAR left in the shell, or config.json naming another
+# jar -- refuses to start unless GATE_UNPINNED_OK=1 says it is on purpose
+# (measuring another engine).  Either way the engine is the first line of the
+# console and of gate.log.
+if forge_jar_is_pinned; then
+  # The pinned engine is installed before any job reads it (2026-12-07, the
+  # merge's first gate run: a checkout that had never built failed at step 1 on a
+  # bare `cd` into var/forge-engine/<version>/, because step 1 makes a Forge home
+  # before any build has called the installer).  A no-op when it is verified.
+  ./tools/get-forge.sh --if-pinned || { echo "check-all: tools/get-forge.sh could not install the pinned engine -- run it directly for the detail" >&2; exit 2; }
+  GATE_ENGINE="engine: pinned Forge $(forge_pin_get version) ($(forge_pin_get implementationVersion)), $FORGE_JAR"
+elif [ "${GATE_UNPINNED_OK:-0}" = "1" ]; then
+  GATE_ENGINE="engine: UNPINNED (GATE_UNPINNED_OK=1), $FORGE_JAR -- not the pin in tools/forge-engine.json; no merge stands on this run"
+else
+  echo "check-all: refusing to run on an unpinned engine: FORGE_JAR=$FORGE_JAR is not the pinned $(forge_pinned_jar 2>/dev/null || echo 'engine')" >&2
+  echo "check-all: unset FORGE_JAR (config.json names the pin; ./tools/get-forge.sh installs it), or set GATE_UNPINNED_OK=1 to measure another engine" >&2
+  exit 2
+fi
+echo "check-all: $GATE_ENGINE"
 
 # Seconds any single JVM step may take.  Measured 2026-09-11: the slowest game
 # in the gate is ~45 s, so 300 is ~6x headroom and still fails a wedge fast
@@ -561,6 +591,18 @@ s02c_public() {
   printf '\n=== 2c. public-check.sh -- no tracked file names a home folder, this machine or a personal address (D516) ===\n'
   ./tools/public-check.sh || die "public-check.sh (a tracked file names a home folder, this machine or a personal address: write ~/ or \$HOME, or reword; D516)"
   ./tools/public-check.sh --selftest || die "public-check.sh --selftest (a planted home path, name, address or host name was not caught; D516)"
+}
+
+# 2d. D556: the engine pin's installer.  tools/get-forge-selftest.sh packs a
+#     tiny fake engine under var/get-forge-selftest/ and runs the real
+#     tools/get-forge.sh over it with HOME pointed at a scratch home: the
+#     download (a file:// URL), idempotence, --check, a wrong archive or jar
+#     sha256, a wrong manifest, no IGuiGame, the refusals (~/forge, ~/.forge,
+#     outside var/), a hard-linked copy from --from and from another worktree, a
+#     plain copy, --if-pinned.  No engine, no network; a few seconds.
+s02d_getforge() {
+  printf '\n=== 2d. get-forge-selftest.sh -- the engine pin installs, verifies and refuses as it says (D556) ===\n'
+  ./tools/get-forge-selftest.sh || die "get-forge-selftest.sh (tools/get-forge.sh did not install, verify or refuse as its header says; D556)"
 }
 
 s03_build() {
@@ -1151,11 +1193,11 @@ s09e_match() {
   jvm ./bridge/run.sh mtgtable.MtgTable --transport null --seed 21 --game-id check-all-match-bad \
       --ai-profile NoSuchProfile > var/check-all-match-bad.log 2>&1 || rc=$?
   [ "$rc" != "0" ] || die "--ai-profile NoSuchProfile was accepted"
-  grep -q 'is not one of Cautious, Default, Experimental, Reckless' var/check-all-match-bad.log \
-    || { tail -5 var/check-all-match-bad.log >&2; die "--ai-profile NoSuchProfile failed without naming the four profiles"; }
+  grep -q 'is not one of Cautious, Default, Experimental, Hard, Hardest, Reckless' var/check-all-match-bad.log \
+    || { tail -5 var/check-all-match-bad.log >&2; die "--ai-profile NoSuchProfile failed without naming the engine's six profiles (2.0.16's res/ai/, D553)"; }
   ! grep -q 'FModel.initialize took' var/check-all-match-bad.log \
     || die "--ai-profile NoSuchProfile was only refused AFTER the engine booted"
-  echo "OK: --ai-profile NoSuchProfile refused before FModel.initialize, naming the four profiles"
+  echo "OK: --ai-profile NoSuchProfile refused before FModel.initialize, naming the engine's six profiles"
 }
 
 # ---------------------------------------------------------------------------
@@ -2017,7 +2059,7 @@ s12b_catalog() {
 #      every deck here builds.  So the script builds the crash on purpose -- a
 #      Depower whose script uses the 2.0.15 ApiType `Empower`, in a SCRATCH
 #      Forge home under var/crash-probe/ (its own config through
-#      MTG_TABLE_CONFIG; forge-home/ keeps its one overlay file, hard rule 11)
+#      MTG_TABLE_CONFIG; forge-home/ holds no card script, D554)
 #      -- and asserts twenty things about both mains: exit 1, promptly, the
 #      cause on stderr, and a frame log ending in an error `notice` and a null
 #      `over` that never names the card (hard rule 8).  About 8 s, no
@@ -2515,6 +2557,7 @@ job 01-forge      1  both     s01_forge
 job 02-lint       2  both     s02_lint          "01-forge"
 job 02b-lintself  2  both     s02b_lintself     "01-forge"
 job 02c-public    2  both     s02c_public       "01-forge"
+job 02d-getforge  2  both     s02d_getforge     "01-forge"
 job 03-build      3  both     s03_build         "02-lint 02b-lintself"
 job 04-smoke      4  both     s04_smoke         "$PRE"
 job 05-record     5  both     s05_record        "$PRE"
@@ -2661,7 +2704,7 @@ write_table() { print_table > "$RUN_DIR/timing.txt"; cat "$RUN_DIR/timing.txt"; 
 # gate.log: the jobs' logs in the serial order -- what GATE_JOBS=1 prints.
 assemble() {
   local id
-  : > "$RUN_DIR/gate.log"
+  printf 'check-all: %s\n' "$GATE_ENGINE" > "$RUN_DIR/gate.log"
   for id in "${J_ORDER[@]}"; do
     active "$id" || continue
     [ -z "${J_FRAG[$id]:-}" ] || continue

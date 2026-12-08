@@ -1,5 +1,5 @@
 {
-  "forgeJar": "~/forge/forge-gui-desktop-2.0.14-jar-with-dependencies.jar",
+  "forgeJar": "var/forge-engine/2.0.16/forge-gui-desktop-2.0.16-jar-with-dependencies.jar",
   "forgeHome": "forge-home",
   "deck": "decks/pacho-shield.dck",
   "manaLostPrompt": true,

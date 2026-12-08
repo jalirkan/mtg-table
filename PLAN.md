@@ -14,8 +14,10 @@ An item counts as open unless its entry marks it closed or strikes it through;
 Each lane links to its list. When a list changes, change this index in the same
 commit.
 
-**The index below lists 399 items still open across 44 follow-up lists** — 367
-open, 20 partly done, 3 not reproduced, 2 standing and 3 accepted, recounted
+**The index below lists 402 items still open across 45 follow-up lists** — 368
+open, 21 partly done, 4 not reproduced, 2 standing and 3 accepted (the engine switch, D553–D556 on 2026-12-07,
+closed engine and sets' 5, 9 and 10, made its 12 partly done and added a list of six, one of them not
+reproduced, to the count before it), recounted
 from the table's own rows at D495's merge of `3d78fc18` (the header before it
 said 371 across 42, three rows and one list behind its table) — D552 (2026-11-21) closed the cube lab's 68 (J223 read SHOWN on the confirm set, +16.8 Elo [+10.4, +23.2] at ×2.46 the search time against search-v5, and the owner said yes: the live seat is search-v6, `search-v3-wide-t1-x2` at 3 s, [its entry](#d552-live-seat-deep)), widened the cube lab's 63 (ForgeCoach's texts now owe search-v6) and added its 69 (nothing guards a census folder against mixed pilots, from the review); D551 (2026-11-17) closed the cube lab's 67 (J222 read SHOWN on the dev set, +20.7 Elo [+14.1, +27.3] at ×2.72 the search time against search-v4, a live-seat candidate) and added its 68 (the combination against `search-v3-wide`, the live seat since D550 merged, one 4,800-game match on the confirm set, J223, [its entry](#d551-confirm-wide-deep)); D550 (2026-11-16) made `search-v3-wide` the live seat (the owner said yes on J217 and J221, pooled +5.3 Elo [+1.6, +9.0] at about ×1.09 the search time: the live seat is search-v5, [its entry](#d550-live-seat-wide)) and widened the cube lab's 63 (ForgeCoach's texts now owe search-v5); D549 (2026-11-16) closed the cube lab's 65 (J220 read SMALL GAIN on the confirm set, +14.2 Elo [+7.8, +20.6] at ×2.48 the search time, a live-seat candidate for the owner) and 66 (J221 read NOT SHOWN alone on the dev set, +3.6 Elo [−1.3, +8.6], and the pooled line with J217 +5.3 [+1.6, +9.0], so the recommendation of `search-v3-wide` STANDS by the pooled line) and added its 67 (the two together, `search-v3-wide-t1-x2`, one 4,800-game match on the dev set, J222, [its entry](#d549-wide-deep)); D548 (2026-11-14) closed the cube lab's 61 (J217 read SMALL GAIN on the confirm set, +6.9 Elo [+1.5, +12.4] at ×1.09 the search time, a live-seat candidate for the owner) and added its 66 (the same match on the dev set, J221, one 4,800-game match and a pooled read with J217, before the PC session's recommendation, [its entry](#d548-wide-dev-set)); D547 (2026-11-14) closed the cube lab's 62 (J218 read SHOWN on the dev set, +15.9 Elo [+9.4, +22.5] at ×3.15 the search time, a live-seat candidate for the owner) and added its 64 and 65 (the attack horizon alone at the pair's clock on the dev set, J219, and `t1-x3` at a 3 s clock on the confirm set, J220, one 4,800-game match each, [its entry](#d547-cheaper-depth)); D546 (2026-11-13) made the pair the live seat (the owner said yes on J215 and J216, pooled +7.6 Elo [+3.5, +11.7]: the live seat is search-v4, [its entry](#d546-live-seat-declined-instant)) and added the cube lab's 63 (ForgeCoach's texts that still name search-v3); D544 (2026-11-13) added the cube lab's 61 (the wide windows: the stack carried onto the search's copies and three keys off by default, one union player `search-v3-wide` in one 4,800-game match against the pair on the confirm set, [its entry](#d544-wide-windows)); D545 (2026-11-13) closed the cube lab's 59 (J216 read SMALL GAIN on the dev set, +8.3 Elo [+2.4, +14.1]; the recommendation STANDS, carried by J216 alone) and added its 62 (J212's two depth points together on the pair, one 4,800-game match on the dev set, [its entry](#d545-deep-horizon)); D543 (2026-11-12) closed the cube lab's 58 (J215 read SMALL GAIN, +6.9 Elo [+1.4, +12.5], a live-seat candidate for the owner) and added its 59 (the same pair on the dev deck set, one 4,800-game match and a pooled read with J215, [its entry](#d543-dev-set-check)); D542 (2026-11-12, closed in D543's lane) added and closed the cube lab's 60 (deepen settled comparisons: built and piloted off main, NOT PLAYED, the pilot chose no player; never merged, [its entry](#d542-deepen-settled)); D541 (2026-11-12) closed the cube lab's 57 (J214 read: no arm a candidate) and added its 58 (D540's two positive keys on one player, one 4,800-game match, [its entry](#d541-declined-instant)); D540 (2026-11-11) added the cube lab's 57 (what the search considers, three keys, [its entry](#d540-search-candidates)); D539 (2026-11-11) closed the cube lab's 54 (J211 read HOLDS and the owner said yes: the live seat is search-v3, [its entry](#d539-live-seat-no-block)); D538 (2026-11-11) added the cube lab's 56 (the judged labels and the label probe, [its entry](#d538-label-probe)); D537 (2026-11-11) added the cube lab's 55 (the search's horizon, [its entry](#d537-search-horizon)); D536 (2026-11-11) closed the cube lab's 53 (J210 read) and added its 54 (the no-block seat's head-to-head, [its entry](#d536-no-block-seat)); D535 (2026-11-10) added the cube lab's 53 (the search by decision kind, [its entry](#d535-search-kinds)); D534 (2026-11-10) closed the cube lab's 42, 44, 46, 47, 49, 50, 51 and 52 (the random-rollout track, [its entry](#d534-track-closes)) and added none; D533 (2026-11-10) added the cube lab's 52 (random-v9, [its entry](#d533-random-v9)); D532 (2026-11-10) added the cube lab's 51 (random-v8, [its entry](#d532-random-v8)); D531 (2026-11-10) added the cube lab's 50 (random-v7, [its entry](#d531-random-v7)); D530 (2026-11-10) added the cube lab's 49 (random-v6, [its entry](#d530-random-v6)); D529 (2026-11-09) added the cube lab's 48 (the atlas's no-leak check after J203, [its entry](#d529-atlas-leak-recheck)); D528 (2026-11-09) added the cube lab's 47 (random-v5 and the seat under the search, [its entry](#d528-random-v5)); D527 (2026-11-09) added the cube lab's 46 (random-v4, [its entry](#d527-random-v4)); D526 (2026-11-09) added the cube lab's 45 (the runner's memory fit, `docs/decisions/D526-runner-memory-fit.md`); D525 (2026-11-09) added the cube lab's 44 (random-v3, [its entry](#d525-random-v3)); D523 (2026-11-08) added the cube lab's 42 (random rollouts, [its entry](#d523-random-rollouts)) and D524 its 43 (the atlas's `--only`); D519 (2026-11-08) closed the knob track in the cube lab's 38, now partly (its rollout counter stays open, diagnostic only), and added none; D520 (2026-11-08) added the cube lab's 40 and D521 its 41; D518
 (2026-11-07) added the cube lab's 39; D517
@@ -191,14 +193,17 @@ villain identity's rebase, were removed at the same recount.)
 | [Match setup](#fu-match) | 10 | open | The workshop has no facts for the villains | `web/src/workshop/catalog.json` |
 | [Engine and sets](#fu-engine) | 1 | open | The M6 next-game race — a blocker for any engine switch | `bridge/src/mtgtable/WireGuiGame.java` |
 | [Engine and sets](#fu-engine) | 4 | open | `MtgTable` prints `MTGTABLE OK` and exits 0 on a 0-turn game | — |
-| [Engine and sets](#fu-engine) | 5 | open | `check-redaction.mjs` A10 raises a false alarm | `tools/check-redaction.mjs` |
 | [Engine and sets](#fu-engine) | 6 | open | Arena identity for the FRA creatures | `web/src/arena/figures/figures.json` |
 | [Engine and sets](#fu-engine) | 7 | partly | Card art and the card library | `tools/fetch-art.ts` |
 | [Engine and sets](#fu-engine) | 8 | open | Prepare on the board | — |
-| [Engine and sets](#fu-engine) | 9 | open | `input.openZones`' `{hand}` hint does not arrive on 2.0.15 | — |
-| [Engine and sets](#fu-engine) | 10 | open | D14's retirement | — |
 | [Engine and sets](#fu-engine) | 11 | open | Forge's to close, ours to re-check: no AI logic for Empower, a typo in Pyre Rhymer | — |
-| [Engine and sets](#fu-engine) | 12 | open | Two deck audits | `tools/check-deck.mjs` |
+| [Engine and sets](#fu-engine) | 12 | partly | Two deck audits | `tools/check-deck.mjs` |
+| [Engine switch](#fu-engine-switch) | 1 | open | Forge 2.0.16's whole-game undo, as an offer to the owner (off here, D553) | `bridge/src/mtgtable/Bootstrap.java` |
+| [Engine switch](#fu-engine-switch) | 2 | open | The tests that pin frames of the frozen 2.0.14 corpus, moved onto the living one | — |
+| [Engine switch](#fu-engine-switch) | 3 | open | Reinstall the lab runner from the new main (`tools/runner.sh install`) | `tools/runner/runner.ts` |
+| [Engine switch](#fu-engine-switch) | 4 | not reproduced | The next-game race: once under load 17 on 2.0.14, never on 2.0.16 | `bridge/src/mtgtable/WireGuiGame.java` |
+| [Engine switch](#fu-engine-switch) | 5 | open | ForgeCoach's cube import keeps only cards in its library (in ForgeCoach) | — |
+| [Engine switch](#fu-engine-switch) | 6 | open | Four arena layout checks fail on frames only the 2.0.16 games produce (their tests read the frozen corpus) | `web/test/attach.test.ts` |
 | [Hardening](#fu-hardening) | 1 | open | `figures.glb` was not rebuilt with the pinned toolchain | `web/public/models/figures.glb` |
 | [Hardening](#fu-hardening) | 3 | open | An exception that kills a `Game-n` thread other than the game loop is only printed | — |
 | [Hardening](#fu-hardening) | 7 | open | Step 6 checks the stack's ORDER on one id-set | — |
@@ -615,7 +620,8 @@ toggle) and nothing else. *The card library and the card browser*, just above
 
 **Off the milestone plan, 2026-09-27: engine and sets** (**D109–D112**) — the
 user's Reality Fracture pre-release pool, and the question of which Forge plays
-it. **The engine stays Forge 2.0.14**, by the user's own rule: *"Let's not break
+it. *(2026-12-07: the day came — the engine is Forge 2.0.16, the official release;
+*The engine switch*, just above *Deferred*, D553–D556.)* **The engine stays Forge 2.0.14**, by the user's own rule: *"Let's not break
 anything to force in the latest cards."* The set arrives the day an official
 Forge release ships it; until then the pool is prepared (`decks/fra-rw-aggro.dck`,
 a draft opponent, a per-card deck audit, the saved bridge port as a patch) and
@@ -4734,6 +4740,10 @@ declined in 6 of 10 pairs (evidence §P). Question 8 below says the same.
 
 ## Engine and sets — Forge 2.0.14 stays; Reality Fracture waits for an official release (2026-09-27, D109–D112)
 
+*2026-12-07: superseded by the switch to Forge 2.0.16, the official release that ships the set — [The engine
+switch](#the-engine-switch--forge-2016-the-official-release-with-reality-fracture-2026-12-07-d553d556), D553–D556.
+This section is left as written.*
+
 **Status: preparation only; committed on its branch, and on `main` since `aead79d`** —
 worktree `~/code/mtg-table-t2h`, branch `engine-upgrade` (cut from
 `754f504`, rebased onto `main`'s `a092d3a` on 2026-09-27: Tier 2 slice 4, the
@@ -4904,7 +4914,9 @@ fixed here; each is its own small change on `main`.
    `7364bea` made `over` terminal under load; it did not touch this reset. The
    evidence gives two fixes — defer `nextGameDecision` until this
    game's `finishGame`, or key `finishGame` to a per-game generation — and
-   choosing one is a DECISIONS entry (**question 19**).
+   choosing one is a DECISIONS entry (**question 19**). *2026-12-07:* the switch to 2.0.16 went ahead without
+   either fix (D553); the signature was seen once more on 2.0.14 under load 17 and not on 2.0.16 — [the engine
+   switch's 4](#fu-engine-switch).
 2. ~~**Gate step 6 dies without its message.**~~ — **closed** by the hardening
    pass's **D113** (`tools/wire-drift.mjs` replaced `diff … | head -20`) and swept
    by the gate-speed lane (**D132**, 2026-09-28): no `| head`, `| tail` or
@@ -4925,7 +4937,8 @@ fixed here; each is its own small change on `main`.
 4. **`MtgTable` prints `MTGTABLE OK` and exits 0 on a 0-turn game** (a card crash
    at game start). Still true at `a092d3a`: match setup's `MtgTable`, now on
    `main`, checks only that the game reached `over`.
-5. **`check-redaction.mjs` A10 raises a false alarm** when a counter-unless-pay
+5. ~~**`check-redaction.mjs` A10 raises a false alarm**~~ — **closed** by the engine switch (**D553** point 14,
+   2026-12-07: A10 learns the ids the last state shows in `stackCards`, with a negative control). *Was:* when a counter-unless-pay
    prompt against the seat names a counterspell that is already public on the
    stack: `lastZoneOf` is filled from `players[].zones` and never from
    `stackCards`. Advisory (the file still PASSes); fix it with a negative control
@@ -4959,18 +4972,21 @@ fixed here; each is its own small change on `main`.
    `getAlternateState` inside the face-down `alt` block. The game plays; the board
    cannot say "prepared". A protocol amendment plus a hard-rule-8 review, never a
    port detail.
-9. **`input.openZones`' `{hand}` hint does not arrive on 2.0.15** (the
+9. ~~**`input.openZones`' `{hand}` hint does not arrive on 2.0.15**~~ — **closed** by the engine switch (**D553**
+   point 3, amendment M87: on 2.0.16 the hint is derived from the selection, and the corpus's `{hand}` hint is back
+   in fresh logs). *Was:* (the
    `tempShowZones` path is gone; the wire shape is unchanged). Deriving it again
    from `Snap`'s per-id zones would be a new decision.
-10. **D14's retirement** (checklist step 9), once the release's A.I.M. Scientists
-    is confirmed correct.
+10. ~~**D14's retirement**~~ — **closed** by **D554** (2026-12-07): 2.0.16's own A.I.M. Scientists has no Trample;
+    the overlay and the conformance relaxation are gone.
 11. **Forge's to close, ours to re-check:** Forge has no AI logic for `Empower`
     (on the daily the AI cast No Admittance once in 11 recorded games and 0 times
     in 152 others), and Pyre Rhymer's Molten Tide text reads "additonal".
 
 **At merge.**
 
-12. **Two deck audits.** Match setup's `tools/check-deck.mjs` (a static pass,
+12. **Two deck audits** (*partly*: on 2.0.16, 2026-12-07, `check-deck.mjs decks/fra-rw-aggro.dck` passes and
+    `audit-deck.mjs` reads 785 of 785 over `decks/*.dck`; the overlap of the two tools stands). Match setup's `tools/check-deck.mjs` (a static pass,
     `Smoke`, and a Scryfall diff) and this branch's `tools/audit-deck.mjs`
     (per-card build checks on any jar) overlap: fold them, or give each one job.
     Both are hand tools; neither is in the gate. On `a092d3a` `check-deck.mjs
@@ -12040,6 +12056,86 @@ pin). `docs/decisions/D552-live-seat-deep.md` is the decision.
 
 It closes the cube lab's 68, widens its 63 and adds its 69, the census's mixed-pilot guard ([the
 list](#fu-cube-lab)).
+
+## The engine switch — Forge 2.0.16, the official release with Reality Fracture (2026-12-07, D553–D556)
+
+**Status: switched on branch `pc/engine-2.0.16`: the bridge ported, the pin in the repository, the corpus
+re-recorded, the documents brought up to date, and the lane's full gate green — `./tools/check-all.sh` on the pinned
+engine from a deleted `bridge/out`, `GATE_JOBS=2`, check-all OK, wall 983.3 s for 63 jobs (the lane's run,
+`var/check-all/20261207-223842-2605406/`); the merge's own gate line is the main session's.** The owner said *"go, switch the engine"* on 2026-12-07, after
+a friend's cube had 12 cards the old engine lacked; Forge's tagged `forge-2.0.16` release ships all of Reality
+Fracture and Star Trek. Four decisions, one per part:
+
+- **The port** (`docs/decisions/D553-engine-2-0-16.md`): the seam drifted past the 2026-09-27 daily's, so the saved
+  patch was not applied; the bridge implements 27 `IGuiGame` members (37 on 2.0.14), `setSelection` replaces five,
+  the zone hint is rebuilt from it and stays on the wire, `act: passPriority` calls `InputPassPriority`. Where the
+  engine allows, a player gets 2.0.14's behaviour: Forge's whole-game undo and replay files are off in memory
+  (hard rule 11), the mana-ability undo is the bridge's, `act: setYield` keeps its meaning; `Hard` and `Hardest`
+  are offered as Forge's file names. Protocol amendment M87 records the four facts read from the new seam. The
+  same seed and flags give the same game twice on 2.0.16; seeded games deal differently from 2.0.14's (the basic
+  lands' arts are spread over separate pool entries before the same shuffle).
+- **D14 retired** (`docs/decisions/D554-retire-aim-overlay.md`): 2.0.16's own A.I.M. Scientists has no Trample, so
+  the overlay and `ALLOW_CUSTOM_CARDS_IN_DECKS_CONFORMANCE` are gone; the game loads no custom card script.
+- **The recordings** (`docs/decisions/D555-recordings-2-0-16.md`): `fixtures/games/` is the living corpus,
+  re-recorded on 2.0.16 at each file's own seed and flags (`human-trample-7` became `human-trample-12`: seeds 1–11
+  ask no `assign_damage` on 2.0.16); the 22 recordings of 2.0.14 are kept byte for byte, frozen, in
+  `fixtures/games-2.0.14/`, read only by the tests that pin particular frames (`web/test/corpus.ts`,
+  `fixtures/pinned/`), three ML tests and the workshop catalog's fallback (`web/CLAUDE.md`'s *Two corpora*).
+- **The pin** (`docs/decisions/D556-engine-pin.md`): `tools/forge-engine.json` is the one pin,
+  `tools/get-forge.sh` installs it under `var/forge-engine/<version>/` (an archive already there, a verified copy in
+  another checkout by hard links, else the release's URL; a guard against `~/forge`, `~/.forge` and anything
+  outside `var/`), every entry point runs it, CI installs it the same way, `check-forge.sh` asserts it; gate step 2d
+  is its self-test.
+
+**Evidence.** The audit on 2.0.16: 785 of 785 copies over `decks/*.dck`, 90 of 90 over the two Reality Fracture
+decks (`tools/audit-deck.mjs`, 2026-12-07); `decks/fra-rw-aggro.dck` passes `tools/check-deck.mjs`. D553's
+*Verification* (the build, games with the Pacho mirror, both FRA decks, a search seat and a three-game session,
+redaction PASS) and D556's (the real release installed and verified, the pin's failures each shown, its own gate
+run on 2.0.14 before the switch). `~/forge` (the owner's 2.0.14 install) and `~/.forge` were never written.
+
+**The review** (an independent skeptic, no blockers): its findings in `tools/get-forge.sh` were fixed (a symlink in
+a source checkout or an installed tree is refused and fails `--check`; `var/` must resolve inside the checkout or to
+another checkout's `var/`; the quick path counts `res/`), the gate refuses an unpinned engine unless
+`GATE_UNPINNED_OK=1`, and D553 point 10 and D555 point 1 were made consistent with the code. Written down, not fixed
+here:
+
+- **The D507 ghost control proves the guard, no longer the engine bug**: 2.0.16's cast paths leave no ghost card,
+  so 12l's negative control constructs its ghosts (D553 point 14); the bug it was written for is not reproduced.
+- **Whether the living recordings reach the villain cards**: the arena's traits census over the re-recorded games
+  showed 48 identities and many villain rows never reached — a coverage question for the next recording pass.
+- **GitHub CI has not run on this lane**: it runs when `main` is pushed (the user's), so the workflow's half of the
+  switch (D556) is proved by its test and the local gate only until then.
+
+It closes engine and sets' 5, 9 and 10, makes its 12 partly done and answers what its 1 asked of the switch ([the
+list](#fu-engine)), and adds its own list of six:
+
+<a id="fu-engine-switch"></a>
+
+### The engine switch's follow-ups — six, 2026-12-07
+
+1. **Forge 2.0.16's whole-game undo, as an offer to the owner** (open). 2.0.16 can rewind to the previous priority
+   prompt, a cast included, stopping at hidden information; the bridge keeps it off (`UI_UNDO_MODE = Off`, D553
+   point 10) so the board's undo means what M35 says. Turning it on is a protocol amendment to the comfort block
+   (`undo.can` / `depth` and the board's wording) and the owner's call.
+2. **The frozen corpus's tests onto the living corpus** (open). The tests that pin particular frames of the 2.0.14
+   recordings read the frozen copies (D555); each should move to a 2.0.16 recording, or say why it cannot.
+3. **Reinstall the lab runner from the new main** (open). The runner runs from its own clone at its installed
+   commit; until `tools/runner.sh install` is run again, its prepare downloads the release once into its clone and
+   does not re-make `forge-home/` for a pre-switch commit run after a post-switch one (D556, *The lab runner after
+   the switch*).
+4. **The next-game race, seen once under load 17 on 2.0.14, not reproduced on 2.0.16** (not reproduced). During the
+   switch a `GATE_JOBS=4` gate on 2.0.14 at load 17 failed at 10g alone: game 3 ended `OVER WITHOUT A gameOver STATE`
+   just after `NEW GAME 3` (D556's *Verification*), the signature of engine and sets' 1, which D114's queue
+   narrows and does not close. No run on 2.0.16 has shown it.
+5. **ForgeCoach's cube import** (open, in ForgeCoach, not this repo). Its import keeps only cards already in its
+   card library, so a friend's CubeCobra cube with cards new to it cannot be imported there — the cube that
+   prompted the switch.
+6. **Four arena layout checks fail on frames only the 2.0.16 games produce** (open, D555's *Open*). Their tests read
+   the frozen corpus and pass there; on the living corpus a station covers 15.5% of a figure from the table view
+   (`human-ability-42` #420, a cocoon over figure 60) and 66 attachments have no clickable strip (`attach.test.ts`);
+   a carrier covers 93.8% of a figure (`g2`, carrier 34 over figure 4; `figure-pose.test.ts`); the status strip's
+   lowest pixel sits 0.9 px below a head (`disjoint` #200, A.I.M. Scientists; `status.test.ts`). Layout limits the
+   2.0.14 games never reached; moving those tests onto the living corpus (follow-up 2) means fixing these first.
 
 ## Deferred — out of scope for M0–M7
 

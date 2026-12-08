@@ -62,6 +62,8 @@ import { buildPersonalIndex, buildReliefIndex, createPersonalMiddleware, describ
 import { isFaceDown, isHidden, type AnyCard, type Frame } from '../src/protocol.ts';
 import { initialState, reduce, type ClientState } from '../src/reduce.ts';
 import { parseFrameLog } from '../src/transport/replay.ts';
+// D555: this file pins frames of particular games, so it reads the FROZEN corpus (web/test/corpus.ts).
+import { bothCorpora, FROZEN_DIR } from './corpus.ts';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const MODELS = validateModels(modelsJson).data;
@@ -567,7 +569,7 @@ function hostile(placed: Layout): Layout {
 
 function* corpusStates(): Generator<{ file: string; state: ClientState }> {
   for (const dir of ['games', 'synthetic']) {
-    const root = join(REPO, 'fixtures', dir);
+    const root = join(REPO, 'fixtures', dir === 'games' ? FROZEN_DIR : dir);
     if (!existsSync(root)) continue;
     for (const name of readdirSync(root).filter((f) => f.endsWith('.jsonl')).sort()) {
       const log = parseFrameLog(readFileSync(join(root, name), 'utf8'));
@@ -576,6 +578,18 @@ function* corpusStates(): Generator<{ file: string; state: ClientState }> {
         state = reduce(state, frame);
         if (frame.type === 'state') yield { file: `${dir}/${name}`, state };
       }
+    }
+  }
+}
+
+/** D555: the hostile sweep runs over BOTH corpora (`bothCorpora()` in web/test/corpus.ts); its counts and its controls stay the frozen corpus's. */
+function* bothCorporaStates(): Generator<{ file: string; state: ClientState; stats: boolean }> {
+  for (const cf of bothCorpora()) {
+    const log = parseFrameLog(readFileSync(cf.path, 'utf8'));
+    let state = initialState();
+    for (const frame of log.frames as Frame[]) {
+      state = reduce(state, frame);
+      if (frame.type === 'state') yield { file: cf.label, state, stats: cf.corpus === 'frozen' };
     }
   }
 }
@@ -596,8 +610,10 @@ test('personal: over the whole corpus made HOSTILE, the overlay is never asked a
   let ungatedLeaks = 0;
   let anonymous = 0;
   let mismatched = 0;
-  for (const { file, state } of corpusStates()) {
-    frames += 1;
+  let livingFrames = 0;
+  for (const { file, state, stats } of bothCorporaStates()) {
+    if (stats) frames += 1;
+    else livingFrames += 1;
     const plain = layout(state);
     const plainPoses = figurePose(plain, state.board?.combat ?? null, DATA, { models: MODELS });
     const turned = hostile(plain);
@@ -615,14 +631,15 @@ test('personal: over the whole corpus made HOSTILE, the overlay is never asked a
       for (const name of spy.asked) {
         assert.ok(name !== '' && !name.startsWith(SECRET), `${file}: the overlay was asked about a concealed name`);
       }
-      asked += spy.asked.length;
+      if (stats) asked += spy.asked.length;
       for (const [cardId] of choices) {
         const p = placed.placements.find((x) => x.cardId === cardId && (x.kind === 'creature' || x.kind === 'stack'))!;
         assert.ok(!p.back && !isHidden(p.card), `${file}: card ${String(cardId)} was dressed as a back or a stub`);
         const pose = poses.get(cardId)!;
         assert.ok(!pose.anonymous && pose.modelId !== null, `${file}: an anonymous or modelless figure was dressed`);
-        dressed += 1;
+        if (stats) dressed += 1;
       }
+      if (!stats) continue;
       if (given !== null && placed === turned) {
         // The pairing only the placement gate stops has to OFFER it a case, or it proves nothing.
         mismatched += placed.placements.filter((p) => (p.back || isHidden(p.card)) && poses.get(p.cardId)?.anonymous === false).length;
@@ -633,6 +650,8 @@ test('personal: over the whole corpus made HOSTILE, the overlay is never asked a
       ungatedLeaks += control.asked.filter((name) => name === '' || name.startsWith(SECRET)).length;
     }
   }
+  assert.ok(livingFrames > 0, 'the living corpus was not swept (D555)');
+  console.log(`personal: and ${String(livingFrames)} frames of the living corpus, the gates' assertions only (D555)`);
   console.log(
     `personal: ${String(frames)} corpus frames (× plain, hostile, hostile under the plain poses) — ${String(asked)} face-up names looked up, ${String(dressed)} figures dressed, ` +
       `${String(anonymous)} anonymous figures and ${String(mismatched)} named poses on a back or a stub never asked about; the ungated lookup asked about ${String(ungatedLeaks)} concealed names`,
@@ -757,7 +776,7 @@ test('personal: THE lookup spends its budget on the viewer’s seat first — th
   let binding = 0;
   let starvedBefore = 0;
   const examples: string[] = [];
-  const root = join(REPO, 'fixtures', 'games');
+  const root = join(REPO, 'fixtures', FROZEN_DIR);
   for (const name of readdirSync(root).filter((f) => f.endsWith('.jsonl')).sort()) {
     const log = parseFrameLog(readFileSync(join(root, name), 'utf8'));
     let state = initialState(log.header);

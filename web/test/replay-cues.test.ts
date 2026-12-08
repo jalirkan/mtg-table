@@ -59,8 +59,10 @@ import { isHidden, type AnyCard, type GameEvent } from '../src/protocol.ts';
 import { findCard } from '../src/render/resolve.ts';
 import { initialState, reduce, type ClientState } from '../src/reduce.ts';
 import { parseFrameLog } from '../src/transport/replay.ts';
+import { bothCorpora, PINNED_FIXTURES } from './corpus.ts';
 
-const FIXTURES = fileURLToPath(new URL('../../fixtures/', import.meta.url));
+// D555: this file pins frames of particular games, so it reads the FROZEN corpus (web/test/corpus.ts).
+const FIXTURES = PINNED_FIXTURES;
 const CUES = (() => {
   const raw = JSON.parse(
     readFileSync(fileURLToPath(new URL('../src/arena/cues/cues.json', import.meta.url)), 'utf8'),
@@ -96,7 +98,12 @@ function fixtureFiles(): string[] {
 }
 
 function framesOf(file: string): FixtureFrame[] {
-  const log = parseFrameLog(readFileSync(FIXTURES + file, 'utf8'));
+  return framesAt(FIXTURES + file);
+}
+
+/** {@link framesOf} by absolute path — the two sweeps over `bothCorpora()` (D555). */
+function framesAt(path: string): FixtureFrame[] {
+  const log = parseFrameLog(readFileSync(path, 'utf8'));
   const out: FixtureFrame[] = [];
   let state = initialState(log.header);
   for (const frame of log.frames) {
@@ -151,9 +158,14 @@ test('replay-cues: every event of every committed recording plays without throwi
   let targetsHidden = 0;
   let effectsRefused = 0;
   const notes = new Set<string>();
+  // D555: every per-frame assertion runs over BOTH corpora (web/test/corpus.ts);
+  // the coverage table and its counts stay the frozen corpus's.
+  let livingFrames = 0;
 
-  for (const file of files) {
-    const frames = framesOf(file);
+  for (const cf of bothCorpora()) {
+    const file = cf.label;
+    const stats = cf.corpus === 'frozen';
+    const frames = framesAt(cf.path);
     const names = namesIn(frames);
     const stage = new NullStage();
     const queue = new CueQueue({
@@ -161,7 +173,9 @@ test('replay-cues: every event of every committed recording plays without throwi
       registry: REGISTRY,
       data: CUES,
       mode: 'replay',
-      onNote: (message) => notes.add(`${file}: ${message}`),
+      onNote: (message) => {
+        if (stats) notes.add(`${file}: ${message}`);
+      },
     });
     let now = 0;
     // T6: the planner is handed the board of the frame before, exactly as
@@ -170,23 +184,26 @@ test('replay-cues: every event of every committed recording plays without throwi
     let previous: ClientState['board'] = null;
 
     for (const { state, events } of frames) {
-      framesSeen += 1;
+      if (stats) framesSeen += 1;
+      else livingFrames += 1;
 
       // -- coverage, from the ladder itself so `phase` has a row too ---------
       for (const event of events) {
-        const row = coverage.get(event.kind) ?? { emitted: 0, cued: 0, cues: new Set<string>() };
-        row.emitted += 1;
         const cues = cuesFor(event, state, CUES, previous);
-        if (cues.length > 0) row.cued += 1;
-        for (const cue of cues) row.cues.add(cue.id);
-        coverage.set(event.kind, row);
+        if (stats) {
+          const row = coverage.get(event.kind) ?? { emitted: 0, cued: 0, cues: new Set<string>() };
+          row.emitted += 1;
+          if (cues.length > 0) row.cued += 1;
+          for (const cue of cues) row.cues.add(cue.id);
+          coverage.set(event.kind, row);
+        }
 
         // -- redaction (§10.3's last assertion) ------------------------------
         for (const cue of cues) assertNoNames(cue, names, file);
       }
 
       // -- the queue ---------------------------------------------------------
-      if (events.length > 0) batches += 1;
+      if (stats && events.length > 0) batches += 1;
       queue.enqueueBatch(events, state, undefined, previous);
       previous = state.board;
       assert.ok(
@@ -203,6 +220,7 @@ test('replay-cues: every event of every committed recording plays without throwi
               `${file}: cue ${cue.id} targets a non-id ${String(id)}`,
             );
             const board = state.board;
+            if (!stats) continue;
             if (board !== null && findCard(board, id) !== undefined) targetsResolved += 1;
             else targetsHidden += 1;
           }
@@ -244,8 +262,10 @@ test('replay-cues: every event of every committed recording plays without throwi
     for (const op of stage.strings()) {
       assertStringIsClean(op, names, file);
     }
-    effectsRefused += stage.refusedEffects;
+    if (stats) effectsRefused += stage.refusedEffects;
   }
+  assert.ok(livingFrames > 0, 'the living corpus was not swept (D555)');
+  console.log(`  and ${String(livingFrames)} state frames of the living corpus, per-frame assertions only (D555)`);
 
   // -- the coverage table, printed every run --------------------------------
   const rows = [...coverage.entries()].sort((a, b) => b[1].emitted - a[1].emitted);
@@ -1183,8 +1203,13 @@ test('replay-cues: a concealed card plays only its event’s default sound — e
   let ungatedViolations = 0;
   let queueSounds = 0;
   let queueConcealed = 0;
-  for (const file of fixtureFiles()) {
-    const frames = framesOf(file);
+  // D555: the gate's assertions run over BOTH corpora (web/test/corpus.ts); the
+  // counts, and the ungated control, stay the frozen corpus's.
+  let livingConcealed = 0;
+  for (const cf of bothCorpora()) {
+    const file = cf.label;
+    const stats = cf.corpus === 'frozen';
+    const frames = framesAt(cf.path);
     const stage = new NullStage();
     const queue = new CueQueue({ stage, registry: REGISTRY, data: hostile, mode: 'replay' });
     let previous: ClientState['board'] = null;
@@ -1197,14 +1222,16 @@ test('replay-cues: a concealed card plays only its event’s default sound — e
         for (const cue of cuesFor(event, state, hostile, previous)) {
           const subject = subjectOfCue(event, cue, state);
           if (!isConcealed(subject)) continue;
-          concealedCues += 1;
+          if (stats) concealedCues += 1;
+          else livingConcealed += 1;
           const expected = defaultSoundFor(selectors, hostile)?.sound;
           const actual = cue.params['sound'];
-          if (actual !== undefined) concealedSounding += 1;
+          if (stats && actual !== undefined) concealedSounding += 1;
           if (actual !== expected || (actual !== undefined && !defaults.has(actual as SoundId))) {
             violations += 1;
             assert.fail(`${file}: a concealed card's ${cue.kind} cue sounds ${String(actual)}, its default is ${String(expected)}`);
           }
+          if (!stats) continue;
           // The ungated control: the same ladder with the gate taken out.
           const found = resolve(selectors, event.kind, subject, hostile);
           const ungated = soundFor(
@@ -1224,10 +1251,10 @@ test('replay-cues: a concealed card plays only its event’s default sound — e
         queue.tick(now);
       }
       for (const sound of stage.sounds.slice(before)) {
-        queueSounds += 1;
+        if (stats) queueSounds += 1;
         const card = sound.cardId >= 0 && state.board !== null ? (findCard(state.board, sound.cardId) ?? null) : null;
         if (!isConcealed(card)) continue;
-        queueConcealed += 1;
+        if (stats) queueConcealed += 1;
         assert.ok(defaults.has(sound.sound), `${file}: the queue played ${sound.sound} for a concealed card`);
       }
       previous = state.board;
@@ -1238,6 +1265,8 @@ test('replay-cues: a concealed card plays only its event’s default sound — e
       `${String(violations)} per-card sounds; ungated control: ${String(ungatedViolations)}; the queue played ` +
       `${String(queueSounds)} sounds, ${String(queueConcealed)} of them about a concealed card, every one a default`,
   );
+  assert.ok(livingConcealed > 0, 'the hostile sweep reached no concealed card in the living corpus (D555)');
+  console.log(`  and ${String(livingConcealed)} cues about a concealed card in the living corpus, every one gated (D555)`);
   assert.ok(concealedCues > 1000, `expected the corpus' concealed cards, saw ${String(concealedCues)}`);
   assert.ok(concealedSounding > 50, `expected concealed cards whose events have a default sound, saw ${String(concealedSounding)}`);
   assert.ok(queueConcealed > 20, 'the queue sweep reached no concealed card');

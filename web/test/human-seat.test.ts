@@ -367,12 +367,12 @@ for (const file of FILES) {
  * fixture in the directory.
  */
 
-const TRAMPLE = 'human-trample-7.jsonl';
+const TRAMPLE = 'human-trample-12.jsonl';   // seed 12 since D555: on Forge 2.0.16 seed 7 no longer dispatches assign_damage
 const SCRY = 'human-scry-7.jsonl';
 
 test(`${TRAMPLE}: the engine really dispatched assign_damage (§5.3)`, (t) => {
   if (!FILES.includes(TRAMPLE)) {
-    t.skip(`no ${TRAMPLE}: record decks/trample-probe.dck vs decks/morph-probe.dck at seed 7`);
+    t.skip(`no ${TRAMPLE}: record decks/trample-probe.dck vs decks/morph-probe.dck at seed 12`);
     return;
   }
   const log = load(TRAMPLE);

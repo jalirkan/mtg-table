@@ -323,7 +323,7 @@ case "$mode" in
     # D353's engine smoke: a fixture game reviewed at tiny budgets (the deepening to the end of
     # the next turn, under the full-game floor), then the report's shape and rules checked.
     shift
-    sm_log=fixtures/games/human-trample-7.jsonl sm_jobs=2
+    sm_log=fixtures/games/human-trample-12.jsonl sm_jobs=2
     while [ $# -gt 0 ]; do
       case "$1" in
         --log) sm_log="$2"; shift 2 ;;

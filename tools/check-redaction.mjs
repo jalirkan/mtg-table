@@ -2773,6 +2773,18 @@ export function checkFile(path, { preAmendment = false, opponentLibraryOk = fals
       if (c.hidden === true) stats.redacted++;
       if (c.faceDownHidden === true) stats.faceDown++;
     }
+    // A10's map learns the stack too (report 14 section 4.5, D553): a card this
+    // state shows face up in stackCards is public, so a later string naming it
+    // is no leak; a stub there, or a face-down card whose face this seat may not
+    // see, stays concealed.  Before this, lastZoneOf was filled from
+    // players[].zones alone and still said "opponent's hand" for a spell the
+    // opponent had cast.  Zones overwrite it below, as a card leaves the stack.
+    for (const c of body.stackCards ?? []) {
+      if (!plainObject(c) || !num(c.id)) continue;
+      // a stub, or a face whose name the gate blanked (a face-down card this seat may not see)
+      const concealed = c.hidden === true || !str(c.name) || c.name === '';
+      lastZoneOf.set(c.id, { zone: 'stack', owner: num(c.owner) ? c.owner : null, concealed });
+    }
 
     const revealedTops = revealedTopsOf(players);
     // A9 / D371: the evidence for a look permission on an opponent's face-down

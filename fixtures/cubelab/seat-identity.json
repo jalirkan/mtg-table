@@ -43,27 +43,27 @@
   "results": {
     "forge": {
       "winner": "B",
-      "turns": 15,
+      "turns": 13,
       "first": "B",
       "reason": "AllOpponentsLost",
-      "digest": "78f3a94998355ea8",
-      "lines": 57
+      "digest": "ff73175eba1894c0",
+      "lines": 98
     },
     "search": {
       "winner": "A",
-      "turns": 13,
+      "turns": 21,
       "first": "A",
       "reason": "AllOpponentsLost",
-      "digest": "c68c2a849b7b0d54",
-      "lines": 92
+      "digest": "ad930c6caf30e5c9",
+      "lines": 287
     },
     "explore": {
       "winner": "A",
       "turns": 18,
       "first": "B",
       "reason": "AllOpponentsLost",
-      "digest": "82d6d18c57bbd861",
-      "lines": 193
+      "digest": "6d4caee2c1c24566",
+      "lines": 278
     },
     "plain": {
       "winner": "B",

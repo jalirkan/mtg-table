@@ -59,94 +59,97 @@
  * sec  lines      what is there, and its members (line)
  *                 thread | lock | governed by
  * ---  ---------  --------------------------------------------------------------
- * -    221-263    the class comment, then the class declaration (262): the three
+ * -    228-271    the class comment, then the class declaration (270): the three
  *                 rules this file is written to -- a push touches only getId() on a
  *                 view; only the game thread may block; no thread of ours is named Game*
  *                 - | - | report 07 section 2.5, hard rules 2 and 3
- * -    264-1003   construction and injected wiring: the constructor (656),
- *                 setHostedMatch (676), setSession (681), setLogFactory (691),
- *                 awaitGameEnd (825) and awaitGameStart (830) with their await
- *                 (857), the run summary's counters from unimplemented (874) to
- *                 refreshesSkipped (996)
+ * -    272-1017   construction and injected wiring: the constructor (670),
+ *                 setHostedMatch (690), setSession (695), setLogFactory (705),
+ *                 awaitGameEnd (839) and awaitGameStart (844) with their await
+ *                 (871), the run summary's counters from unimplemented (888) to
+ *                 refreshesSkipped (1010)
  *                 MAIN | LIFE, for the game counters | report 07 section 3; D44
- * -    1004-1193  frame emission: emit (1015), logC2s (1098), envelope (1134),
- *                 notice (1161), unimpl (1182), fired (1190)
+ * -    1018-1207  frame emission: emit (1029), logC2s (1112), envelope (1148),
+ *                 notice (1175), unimpl (1196), fired (1204)
  *                 whichever thread emits: GAME (`state`), EDT (`input`, notices),
  *                 IO, MAIN (game 1's `hello_ok`), and BG in the build | LOG, taken
- *                 at 1053 and 1118, with `over` re-checked under it at 1074 and 1119 |
+ *                 at 1067 and 1132, with `over` re-checked under it at 1088 and 1133 |
  *                 protocol sections 1 and 8.4: `over` is terminal (OverRaceSelfTest)
- * 1    1194-1413  openView, the wiring hook: openView (1206), seedPhaseStops (1298),
- *                 resetForGame (1353), the one reset hook between games
+ * 1    1208-1428  openView, the wiring hook: openView (1220), seedPhaseStops (1312),
+ *                 resetForGame (1367), the one reset hook between games
  *                 game 1: MAIN, the caller of HostedMatch.startMatch; later games:
  *                 EDT, from an `act: newGame` | LIFE; `deferred` and INPUT inside the
  *                 reset | report 07 section 4.1; D44 and amendment M38; D38
- * 2    1414-1777  handleGameEvents, THE snapshot hook: handleGameEvents (1434),
- *                 flushState (1449), OutcomeWatcher (1539), FinishWatcher (1561),
- *                 engineFinished (1577), the test hooks (1601-1709), captureOutcome
- *                 (1723; its hop is at 1729, tagged D39)
+ * 2    1429-1793  handleGameEvents, THE snapshot hook: handleGameEvents (1449),
+ *                 flushState (1464), OutcomeWatcher (1555), FinishWatcher (1577),
+ *                 engineFinished (1593), the test hooks (1617-1725), captureOutcome
+ *                 (1739; its hop is at 1745, tagged D39)
  *                 GAME; a batch that arrives on any other thread is buffered in
- *                 `deferred` (1437-1442); engineFinished runs on the EDT | `deferred`'s
+ *                 `deferred` (1452-1457); engineFinished runs on the EDT | `deferred`'s
  *                 monitor; LOG through emit | hard rule 3, D5; D114 (FinishWatcher);
  *                 D39 (the hop); amendments M4 and M11
- * 3    1778-2174  the input path: InputState (1783), engineInput (1848),
- *                 mutateInput (1873), inputBody (1889), showPromptMessage (2000),
- *                 updateButtons (2015), setSelectables (2038), setHighlighted (2064),
- *                 setCard (2100), peekInput (1986, M65 / M66's InputPeek read) and the
- *                 rest of the prompt pushes
+ * 3    1794-2237  the input path: InputState (1799), engineInput (1867),
+ *                 mutateInput (1892), inputBody (1908), showPromptMessage (2019),
+ *                 updateButtons (2034), setSelection (2094, D553) and its zone hint
+ *                 (2133), setCard (2163), peekInput (2005, M65 / M66's InputPeek
+ *                 read) and the rest of the prompt pushes
  *                 Forge pushes from the EDT, from GAME and from the thread of a click
- *                 | INPUT (1878-1885); the push goes out after it is released
- *                 (1886) | D22 (inputGen), amendment M42 (inputSeen), protocol
+ *                 | INPUT (1897-1904); the push goes out after it is released
+ *                 (1905) | D22 (inputGen), amendment M42 (inputSeen), protocol
  *                 section 4
- * 4    2175-2347  the other pushes: updateCurrentPlayer (2185, AbstractGuiGame's
- *                 own abstract member), the overlays, message (2236), showErrorDialog
- *                 (2242), finishGame (2248), engineCrashed (2270), afterGameEnd
- *                 (2283), emitOver (2300)
+ * 4    2238-2414  the other pushes: updateCurrentPlayer (2248, AbstractGuiGame's
+ *                 own abstract member), the overlays, message (2303), showErrorDialog
+ *                 (2309), finishGame (2315), engineCrashed (2337), afterGameEnd
+ *                 (2350), emitOver (2367)
  *                 mostly the EDT; engineCrashed on the dying Game-n thread; emitOver
  *                 on whichever thread saw the outcome | `this`, so `over` goes out
  *                 once; LIFE, for games finished | amendments M4 and M11; D114; D115
- * 5    2348-2460  openZones / tempShowZones, hints and not questions: tempShowZones
- *                 (2362), openZones (2378), restoreOldZones (2399), hideZones (2405),
- *                 the zone-hint helpers (2410-2459)
+ * 5    2415-2488  openZones, a hint and not a question: openZones (2440), the
+ *                 zone-hint helpers (2458-2487); on 2.0.16 the other zone members
+ *                 are gone and setSelection carries the selection's zones (D553)
  *                 EDT (openZones sometimes GAME) | INPUT, through engineInput |
  *                 protocol section 4.3
- * 6    2461-2484  phase stops: isUiSetToSkipPhase (2471), asked on every step (and
+ * 6    2489-2512  phase stops: isUiSetToSkipPhase (2499), asked on every step (and
  *                 M64's one-step stop at the end step a yield reached)
  *                 GAME | none (a ConcurrentHashMap) | D19, D38
- * 6b   2485-2775  the comfort snapshot, M6's four answers, M61's and M63's: Snap.Comfort
- *                 (2494), playableNow (2543), activatableNow (after it), stopNames (2496), activeYieldJson (2527),
- *                 undoStateJson (2531), rawYieldKey (2720; lint rule 4b's one tagged
- *                 key read is at 2721), handleFor (2725), standingYield (2750)
- *                 GAME, inside Snap.state | none | D41, D42, D413, D420
- * 7    2776-3960  the ask path: ask (2794), decode (2852), askChecked (2895, M68), the option writers
- *                 (2935-3038), then the blocking members: getAbilityToPlay (3042)
- *                 and its asynchronous menu (3119-3328; its hop is at 3182, tagged
- *                 D22; M69's lone-ability menu at 3064), confirm (3331), getChoices (3431), order (3477),
- *                 chooseSingleEntityForEffect (3541), assignCombatDamage (3627),
- *                 assignGenericAmount (3757), manipulateCardList (3887), sideboard
- *                 (3938) and the rest
+ * 6b   2513-2872  the comfort snapshot, M6's four answers, M61's and M63's: Snap.Comfort
+ *                 (2522), playableNow (2595), activatableNow (2619), stopNames (2644),
+ *                 activeYieldJson (2660), undoStateJson (2702), D553's mana undo --
+ *                 manaUndoAvailable (2730), manaUndo (2741), manaUndoCancelLabel (2769),
+ *                 cancelUndoes (2785) -- rawYieldKey (2824; lint rule 4b's one tagged
+ *                 key read is at 2825), handleFor (2829), standingYield (2854)
+ *                 GAME, inside Snap.state; the mana undo on the EDT | none | D41, D42,
+ *                 D413, D420, D553
+ * 7    2873-4059  the ask path: ask (2891), decode (2949), askChecked (2992, M68), the option writers
+ *                 (3032-3135), then the blocking members: getAbilityToPlay (3139)
+ *                 and its asynchronous menu (3216-3427; its hop is at 3281, tagged
+ *                 D22; M69's lone-ability menu at 3161), confirm (3430), getChoices (3530), order (3576),
+ *                 chooseSingleEntityForEffect (3640), assignCombatDamage (3726),
+ *                 assignGenericAmount (3856), manipulateCardList (3986), sideboard
+ *                 (4037) and the rest
  *                 GAME, which parks until the answer comes; getAbilityToPlay arrives
  *                 on the EDT and hops (D22) | LOG while the ask is numbered
- *                 (2837-2845); none while parked | protocol sections 5 and 5.4 (null
+ *                 (2934-2942); none while parked | protocol sections 5 and 5.4 (null
  *                 is always an answer); D15, D24; D20, D22
- * 8    3961-4909  the inbound path, acts: onAct (3966), applyAct (3993), concede
- *                 (4116), setPhaseStop (4312), newGame (4414), yieldTo (4482) with
- *                 M64's yieldToEndStepOrOpponent (4557) and EndStepWatcher (4619, GAME),
- *                 setYield (4725), refreshState (4817; its hop is at 4826, tagged
- *                 D39), refreshSnapshot (4850), enginePausedForSeat (4898)
+ * 8    4060-5032  the inbound path, acts: onAct (4065), applyAct (4092), concede
+ *                 (4229), setPhaseStop (4425), newGame (4527), yieldTo (4595) with
+ *                 M64's yieldToEndStepOrOpponent (4670) and EndStepWatcher (4732, GAME),
+ *                 setYield (4838), refreshState (4939; its hop is at 4948, tagged
+ *                 D39), refreshSnapshot (4972), enginePausedForSeat (5021)
  *                 onAct on IO; applyAct and every act on the EDT; refreshSnapshot on
  *                 a second Game-n worker | LOG, for the act's c2s line | D17, D39,
  *                 D41, D42, D114, amendment M8
- * 8b   4910-5285  the acts that write the engine from the EDT, then answers, resync
- *                 and disconnect: notNow (4930), engineFacts (4975), GuardFeeds (4984),
- *                 pressOk (5027), onAnswer (5047), onResync (5082), onDisconnect (5137),
- *                 close (5156); D448's abandonForAbsentSeat (5204), its pure check
- *                 abandonRefusal (5245), newGameAfterAbandon (5275)
+ * 8b   5033-5436  the acts that write the engine from the EDT, then answers, resync
+ *                 and disconnect: notNow (5053), engineFacts (5098), GuardFeeds (5107),
+ *                 pressOk (5150), passPriority (5171, D553), onAnswer (5191), onResync (5226),
+ *                 onDisconnect (5281), close (5300); D448's abandonForAbsentSeat (5348), its
+ *                 pure check abandonRefusal (5389), newGameAfterAbandon (5426)
  *                 notNow and pressOk on the EDT; onAnswer, onResync and onDisconnect
  *                 on IO; D448's pair on MAIN, posting to the EDT | none of its own:
  *                 volatile reads and atomics (a frame written here takes LOG in emit or
  *                 logC2s) | D136, amendment M48; D27, amendment M42; D24; D448, M70
- * 9    5286-5342  answer coercion: asInt (5298), asBool (5302), asIntArray (5306),
- *                 asIntMap (5310), indexOfIdentity (5315), actBody (5320); the
+ * 9    5437-5493  answer coercion: asInt (5449), asBool (5453), asIntArray (5457),
+ *                 asIntMap (5461), indexOfIdentity (5466), actBody (5471); the
  *                 rest of it lives in Ask.java
  *                 any thread (pure functions) | none | protocol section 5.3
  */
@@ -196,6 +199,7 @@ import forge.game.zone.ZoneType;
 import forge.gamemodes.match.AbstractGuiGame;
 import forge.gamemodes.match.HostedMatch;
 import forge.gamemodes.match.NextGameDecision;
+import forge.gamemodes.match.Selection;
 import forge.gamemodes.match.input.Input;
 import forge.gamemodes.match.input.InputPassPriority;
 import forge.gamemodes.match.input.InputPayMana;
@@ -214,6 +218,7 @@ import forge.player.PlayerControllerHuman;
 import forge.player.PlayerZoneUpdate;
 import forge.player.PlayerZoneUpdates;
 import forge.trackable.TrackableCollection;
+import forge.trackable.TrackableObject;
 import forge.util.FSerializableFunction;
 import forge.util.ITriggerEvent;
 import forge.util.ThreadUtil;
@@ -224,10 +229,13 @@ import mtgtable.Json.JsonOut;
  * The M2 seam: one human seat's {@code IGuiGame}, rendered as
  * {@code docs/protocol.md} frames over a {@link Transport}.
  *
- * <p>All 37 abstract members are present ({@code docs/research/07-wireguigame-spec.md}
- * section 3 -- 36 from {@code IGuiGame} plus {@code AbstractGuiGame}'s own
- * {@code protected updateCurrentPlayer}, which is not on the interface and
- * without which the class does not compile).  Every one of them either pushes a
+ * <p>All 27 abstract members are present -- 26 from {@code IGuiGame} plus
+ * {@code AbstractGuiGame}'s own {@code protected updateCurrentPlayer}, which is
+ * not on the interface and without which the class does not compile.  That is
+ * Forge 2.0.16's seam (D553); 2.0.14's was 37
+ * ({@code docs/research/07-wireguigame-spec.md} section 3), and the ten it lost
+ * became defaults or went away -- the overrides of the defaults are kept, so
+ * the run summary still names them when they fire.  Every one of them either pushes a
  * frame, asks a question, or returns a documented default; <b>none of them
  * throws</b>, because a game that degrades is debuggable and a game that
  * dead-ends is not.
@@ -466,6 +474,12 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
     private volatile Map<Integer, PlayerView> playerIndex = Map.of();
     /** {@link Snap#labelIndex} of {@link #cardIndex}: each card's gated label, for the EDT's notices. */
     private volatile Map<Integer, String> labelIndex = Map.of();
+    /**
+     * {@link Snap#zoneIndex}: where the last snapshot placed each card it saw
+     * outside the battlefield and the stack, as a player id and a zone name --
+     * what {@link #setSelection}'s zone hint reads instead of a view (D553).
+     */
+    private volatile Map<Integer, Snap.ZoneOf> zoneIndex = Map.of();
     /**
      * The ids the last frame concealed, cached on the game thread for the same
      * reason {@link #cardIndex} is: {@link #notice} is reached from the EDT, from
@@ -1186,7 +1200,7 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         }
     }
 
-    /** Record that a member of the 37 actually fired, for the evidence table. */
+    /** Record that a member (of the 27, or an overridden default) actually fired, for the evidence table. */
     private void fired(final String member) {
         membersFired.add(member);
     }
@@ -1373,6 +1387,7 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         }
         cardIndex = Map.of();
         labelIndex = Map.of();
+        zoneIndex = Map.of();
         playerIndex = Map.of();
         concealedNow = Set.of();
         abilityIndex.clear();
@@ -1481,6 +1496,7 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
             final Map<Integer, CardView> cix = Snap.cardIndex(gameView);
             cardIndex = cix;
             labelIndex = Snap.labelIndex(cix, viewer);
+            zoneIndex = Snap.zoneIndex(gameView);
             final Map<Integer, PlayerView> pix = new HashMap<>();
             for (final PlayerView pv : Snap.playerList(gameView)) {
                 pix.put(Integer.valueOf(pv.getId()), pv);
@@ -1645,7 +1661,7 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
             return false;
         }
         final InputQueue q = h.getInputQueue();
-        if (q == null || q.getInput() != null || !h.canUndoLastAction()) {
+        if (q == null || q.getInput() != null || !manaUndoAvailable(h)) {
             return false;                      // parked (or about to be), or nothing to undo: not the window
         }
         final int depth = undoDepth();
@@ -1801,6 +1817,8 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         private final Set<Integer> highlighted = new LinkedHashSet<>();
         private final Set<Integer> weak = new LinkedHashSet<>();
         private final Map<Integer, Set<String>> openZones = new LinkedHashMap<>();
+        /** The part of {@link #openZones} the current selection opened (D553), so an empty one closes it. */
+        private final Map<Integer, Set<String>> selectionZones = new LinkedHashMap<>();
         /**
          * Amendments M65 / M66 (D422, D423): what {@link InputPeek} read off the
          * seat's current input at the last engine push -- the players a click
@@ -1826,6 +1844,7 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
             highlighted.clear();
             weak.clear();
             openZones.clear();
+            selectionZones.clear();
             peek = InputPeek.Facts.NONE;
         }
     }
@@ -1836,8 +1855,8 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
      * <p>This is the only thing that arms {@link #inputSeen}, and that is the
      * whole difference between it and {@link #mutateInput}: every caller here is
      * Forge telling this seat something ({@code showPromptMessage},
-     * {@code updateButtons}, {@code setSelectables}, {@code setHighlighted},
-     * {@code setWeaklySelectable}, {@code setCard}, the zone hints), so an act
+     * {@code updateButtons}, {@code setSelection}, {@code setCard}, the zone
+     * hints), so an act
      * arriving after one of them has a board to act on.  {@code onResync} is
      * <em>not</em> one of those -- it is a client frame (protocol section 2.4),
      * callable by any transport at any time -- and when it went through here it
@@ -1856,9 +1875,9 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         final InputPeek.Facts facts = peekInput(seat);
         mutateInput(s -> {
             f.accept(s);
-            // A targeting or list input's facts hold only while its
-            // setSelectables is in force: its onStop clears them while the
-            // object is still on the queue (InputPeek.Facts).
+            // A targeting or list input's facts hold only while its selection
+            // is in force: its stop() clears it (setSelection with no cards)
+            // while the object is still on the queue (InputPeek.Facts).
             s.peek = facts.needsSelectables() && s.selMax == 0 && s.selectable.isEmpty()
                     ? InputPeek.Facts.NONE : facts;
         });
@@ -2025,75 +2044,119 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         // section 0.1).  `focus1` is protocol amendment M39 -- M6 stopped
         // dropping it, because "Space presses OK" is not a Forge behaviour:
         // Space presses the FOCUSED button, and this argument is which one.
+        final String cancel = manaUndoCancelLabel(label1, label2);
         engineInput(s -> {
             s.okLabel = label1 == null ? "" : label1;
-            s.cancelLabel = label2 == null ? "" : label2;
+            s.cancelLabel = cancel == null ? "" : cancel;
             s.okEnabled = enable1;
             s.cancelEnabled = enable2;
             s.okFocused = focus1;
         });
     }
 
+    /**
+     * <b>Forge 2.0.16 (D553).</b>  One call now carries what five did on
+     * 2.0.14: {@code setSelectables} / {@code clearSelectables} (the cards a
+     * prompt accepts, with min and max), {@code setHighlighted} (what is already
+     * chosen), and {@code setWeaklySelectable} / {@code clearWeaklySelectable}
+     * (the cards worth acting on).  {@code Selection} is a whole replacement, not
+     * a delta ({@code AbstractGuiGame.setSelection}), so each field of the wire's
+     * {@code input} is replaced rather than accumulated:
+     * <ul>
+     *   <li>{@code cards()}, {@code min()}, {@code max()} &rarr;
+     *       {@code selectable.cardIds / min / max};</li>
+     *   <li>{@code chosen()} &rarr; {@code highlighted}, its cards and players
+     *       ({@code GameEntityView}s) only -- a chosen stack entry has no id
+     *       space on the wire, exactly as on 2.0.14, where it was never
+     *       highlighted;</li>
+     *   <li>{@code actionable()} &rarr; {@code weak}, a set (a card listed twice,
+     *       "Auto would tap it", is one entry, as 2.0.14's weighted list was);</li>
+     *   <li>{@code targets()} (the players and stack entries the prompt accepts)
+     *       is not written: {@code selectable.playerIds} stays
+     *       {@link InputPeek}'s (M66), unchanged.</li>
+     * </ul>
+     * It also restores the zone hint 2.0.16 took off the seam: the desktop
+     * client now opens the zones holding a selection's cards from this call
+     * ({@code CMatchUI.setSelection}, via {@code getZonesHolding}), where 2.0.14
+     * did it through {@code tempShowZones} / {@code openZones(.., true)} and
+     * closed it through {@code hideZones} / {@code restoreOldZones}.  The cards'
+     * zones come from {@link #zoneIndex}, built on the game thread with the last
+     * snapshot, so this push still reads nothing but {@code getId()}.
+     *
+     * <p><b>Every input's {@code stop()} calls this</b> before it counts its latch
+     * down ({@code InputSyncronizedBase.stop}, javap of the 2.0.16 jar), and it
+     * always goes through {@link #engineInput}, so the generation moves on every
+     * stop -- the ordering D22's and D39's hop arguments and D136's condition 4
+     * stand on (on 2.0.14 it was {@code onStop} &rarr; {@code clearWeaklySelectable}).
+     * Never short-circuit it on an unchanged selection.
+     */
     @Override
-    public void setSelectables(final Iterable<CardView> cards, final int min, final int max) {
-        fired("setSelectables");
-        super.setSelectables(cards, min, max);     // it maintains its own accumulated set
-        final List<Integer> ids = ids(cards);
-        engineInput(s -> {
-            // AbstractGuiGame ACCUMULATES selectables and only clearSelectables()
-            // resets them (AbstractGuiGame.java:347-359), so one call is not one
-            // selection.  Mirror that here rather than replacing the set.
-            s.selectable.addAll(ids);
-            s.selMin = min;
-            s.selMax = max;
-        });
-    }
-
-    @Override
-    public void clearSelectables() {
-        fired("clearSelectables");
-        super.clearSelectables();
-        engineInput(s -> {
-            s.selectable.clear();
-            s.selMin = 0;
-            s.selMax = 0;
-        });
-    }
-
-    @Override
-    public void setHighlighted(final Iterable<GameEntityView> entities, final boolean value) {
-        fired("setHighlighted");
-        super.setHighlighted(entities, value);
-        final List<Integer> ids = new ArrayList<>();
-        if (entities != null) {
-            for (final GameEntityView e : entities) {
-                if (e != null) {
-                    ids.add(Integer.valueOf(e.getId()));
-                }
+    public void setSelection(final Selection selection) {
+        fired("setSelection");
+        final Selection sel = selection == null ? Selection.NONE : selection;
+        super.setSelection(sel);
+        final List<Integer> cards = new ArrayList<>(new LinkedHashSet<>(ids(sel.cards())));
+        final List<Integer> chosen = new ArrayList<>();
+        for (final TrackableObject t : sel.chosen()) {
+            if (t instanceof GameEntityView) {
+                chosen.add(Integer.valueOf(t.getId()));
             }
         }
+        final List<Integer> actionable = ids(sel.actionable());
+        final int min = sel.min();
+        final int max = sel.max();
+        final Map<Integer, Snap.ZoneOf> zones = zoneIndex;
         engineInput(s -> {
-            if (value) {
-                s.highlighted.addAll(ids);
-            } else {
-                s.highlighted.removeAll(ids);
+            final boolean cardsChanged = !new ArrayList<>(s.selectable).equals(cards);
+            s.selectable.clear();
+            s.selectable.addAll(cards);
+            s.selMin = min;
+            s.selMax = max;
+            s.highlighted.clear();
+            s.highlighted.addAll(chosen);
+            s.weak.clear();
+            s.weak.addAll(actionable);
+            if (cardsChanged) {
+                selectionZoneHints(s, cards, max, zones);
             }
         });
     }
 
-    @Override
-    public void setWeaklySelectable(final Iterable<CardView> cards) {
-        fired("setWeaklySelectable");
-        super.setWeaklySelectable(cards);
-        final List<Integer> ids = ids(cards);
-        engineInput(s -> s.weak.addAll(ids));
-    }
-
-    @Override
-    public void clearWeaklySelectable() {
-        fired("clearWeaklySelectable");
-        super.clearWeaklySelectable();
-        engineInput(s -> s.weak.clear());
+    /**
+     * The zone half of {@link #setSelection}, CMatchUI's rule: when the
+     * selection's cards change, an empty selection closes the zones the last
+     * one opened, and a selection that can pick ({@code max > 0}) opens the
+     * zones holding its cards -- every zone but the battlefield and the stack,
+     * which are the table.  A card the last snapshot did not place opens
+     * nothing.  Ids, player ids and zone names only.
+     */
+    private static void selectionZoneHints(final InputState s, final List<Integer> cards, final int max,
+                                           final Map<Integer, Snap.ZoneOf> zones) {
+        if (cards.isEmpty()) {
+            for (final Map.Entry<Integer, Set<String>> e : s.selectionZones.entrySet()) {
+                final Set<String> have = s.openZones.get(e.getKey());
+                if (have != null) {
+                    have.removeAll(e.getValue());
+                    if (have.isEmpty()) {
+                        s.openZones.remove(e.getKey());
+                    }
+                }
+            }
+            s.selectionZones.clear();
+            return;
+        }
+        if (max <= 0) {
+            return;
+        }
+        for (final Integer id : cards) {
+            final Snap.ZoneOf z = zones.get(id);
+            if (z == null) {
+                continue;
+            }
+            final Integer pid = Integer.valueOf(z.playerId());
+            s.openZones.computeIfAbsent(pid, k -> new LinkedHashSet<>()).add(z.zone());
+            s.selectionZones.computeIfAbsent(pid, k -> new LinkedHashSet<>()).add(z.zone());
+        }
     }
 
     @Override
@@ -2189,7 +2252,11 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
     @Override
     public void updateShards(final Iterable<PlayerView> shards) {
         fired("updateShards");
-        unimpl("updateShards");                // mobile adventure only; fires with an empty set
+        // Mana shards are the mobile adventure's currency; the wire carries none.
+        // Not UNIMPL since Forge 2.0.16 (D553): FControlGameEventHandler now
+        // calls this for every player after an undo restores a snapshot
+        // (GameEventSnapshotRestored), so it fires in an ordinary game, and the
+        // `state` the restore flushes already carries everything a player sees.
     }
 
     @Override
@@ -2346,43 +2413,37 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
     }
 
     // ==================================================================
-    // 5. openZones / tempShowZones -- hints, not questions (protocol 4.3)
+    // 5. openZones -- a hint, not a question (protocol 4.3)
     // ==================================================================
 
     /**
-     * Called on the <b>EDT</b> ({@code InputSelectEntitiesFromList.java:65-68},
-     * {@code PlayerControllerHuman.java:956-959}).  A value-returning method that
-     * blocks there stalls every prompt in the game with no error, so this pushes
-     * the hint and echoes its argument -- which is only the token
-     * {@code hideZones} will be handed back.  {@code PlayerZoneUpdate} is
-     * {@code (PlayerView, Set<ZoneType>)} and has no card accessor at all, so
-     * nothing is revealed either way.
+     * <b>Forge 2.0.16 (D553).</b>  The 2.0.14 seam had four zone-panel members
+     * -- {@code tempShowZones}, {@code openZones}, {@code hideZones},
+     * {@code restoreOldZones} -- and this section turned them into the
+     * {@code input.openZones} hint.  2.0.16 deleted three of them and reduced
+     * {@code openZones} to a {@code default void} with no
+     * {@code backupLastZones} flag and no return value (javap of both jars).
+     *
+     * <p>What still calls this: {@code FControlGameEventHandler} (which
+     * {@code HostedMatch} subscribes for this seat), with {@code {Exile}}, after
+     * an exile it flags; on 2.0.14 it discarded the return value, so nothing
+     * ever closed that hint before the next game either.  This keeps exactly
+     * that: the same list {@code CMatchUI} builds, minus Battlefield / Hand /
+     * Stack, pushed as a hint.  The other two paths 2.0.14 took through this
+     * section -- {@code TargetSelection}'s {@code openZones(.., true)} and
+     * {@code InputSelectEntitiesFromList}'s {@code tempShowZones} -- now arrive
+     * through {@link #setSelection}, which opens and closes the zones holding a
+     * selection's cards the way {@code CMatchUI.setSelection} does.  The wire
+     * shape is unchanged.
      */
     @Override
-    public Iterable<PlayerZoneUpdate> tempShowZones(final PlayerView controller,
-                                                    final Iterable<PlayerZoneUpdate> zonesToUpdate) {
-        fired("tempShowZones");
-        addZoneHints(zonesToUpdate);
-        return zonesToUpdate == null ? new PlayerZoneUpdates() : zonesToUpdate;
-    }
-
-    /**
-     * Also the EDT ({@code FControlGameEventHandler.java:127}) and sometimes the
-     * game thread ({@code TargetSelection.java:184}).  Builds the same list
-     * {@code CMatchUI.java:1362-1381} builds -- <b>skipping Battlefield, Hand and
-     * Stack</b> -- so that {@code restoreOldZones} closes exactly what we opened.
-     * Never {@code null}: Forge hands the result straight back to
-     * {@code restoreOldZones}.
-     */
-    @Override
-    public PlayerZoneUpdates openZones(final PlayerView controller, final Collection<ZoneType> zones,
-                                       final Map<PlayerView, Object> playersWithValidTargets,
-                                       final boolean backupLastZones) {
+    public void openZones(final PlayerView controller, final Collection<ZoneType> zones,
+                          final Map<PlayerView, Object> playersWithValidTargets) {
         fired("openZones");
-        final PlayerZoneUpdates out = new PlayerZoneUpdates();
         if (zones == null || playersWithValidTargets == null) {
-            return out;
+            return;
         }
+        final PlayerZoneUpdates out = new PlayerZoneUpdates();
         for (final PlayerView p : playersWithValidTargets.keySet()) {
             for (final ZoneType zt : zones) {
                 if (zt == ZoneType.Battlefield || zt == ZoneType.Hand || zt == ZoneType.Stack) {
@@ -2392,19 +2453,6 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
             }
         }
         addZoneHints(out);
-        return out;
-    }
-
-    @Override
-    public void restoreOldZones(final PlayerView playerView, final PlayerZoneUpdates zonesToRestore) {
-        fired("restoreOldZones");
-        removeZoneHints(zonesToRestore);       // tolerate a null argument
-    }
-
-    @Override
-    public void hideZones(final PlayerView controller, final Iterable<PlayerZoneUpdate> zones) {
-        fired("hideZones");
-        removeZoneHints(zones);
     }
 
     private void addZoneHints(final Iterable<PlayerZoneUpdate> updates) {
@@ -2418,26 +2466,6 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         engineInput(s -> {
             for (final Map.Entry<Integer, Set<String>> e : add.entrySet()) {
                 s.openZones.computeIfAbsent(e.getKey(), k -> new LinkedHashSet<>()).addAll(e.getValue());
-            }
-        });
-    }
-
-    private void removeZoneHints(final Iterable<PlayerZoneUpdate> updates) {
-        if (updates == null) {
-            // hideZones(player, null) is a real call: "close everything".
-            engineInput(s -> s.openZones.clear());
-            return;
-        }
-        final Map<Integer, Set<String>> drop = zoneHints(updates);
-        engineInput(s -> {
-            for (final Map.Entry<Integer, Set<String>> e : drop.entrySet()) {
-                final Set<String> have = s.openZones.get(e.getKey());
-                if (have != null) {
-                    have.removeAll(e.getValue());
-                    if (have.isEmpty()) {
-                        s.openZones.remove(e.getKey());
-                    }
-                }
             }
         });
     }
@@ -2676,12 +2704,88 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         int depth = 0;
         final PlayerControllerHuman h = humanController();
         if (h != null) {
-            can = h.canUndoLastAction();
+            can = manaUndoAvailable(h);
         }
         if (hosted != null && hosted.getGame() != null && hosted.getGame().getStack() != null) {
             depth = hosted.getGame().getStack().getUndoStackSize();
         }
         return new JsonOut().obj().n("can", can).n("depth", depth).end().done();
+    }
+
+    /**
+     * <b>D553: 2.0.14's mana-ability undo, kept.</b>  Forge 2.0.16 replaced
+     * {@code PlayerControllerHuman.canUndoLastAction} / {@code tryUndoLastAction}
+     * -- "the seat holds priority and owns {@code MagicStack}'s undo stack", then
+     * {@code MagicStack.undo()} -- with a whole-game snapshot undo
+     * ({@code UndoManager}), which {@link Bootstrap} switches off
+     * ({@code UI_UNDO_MODE = Off}).  {@code MagicStack} still records every
+     * undoable mana ability ({@code recordUndoableActions}) and still has the
+     * public {@code canUndo(Player)} and {@code undo()}, but nothing in 2.0.16
+     * calls {@code undo()} (javap over the jar).  So these two are 2.0.14's two
+     * methods, line for line, against the same engine objects: {@code undo.can}
+     * and {@code act: undo} mean exactly what protocol amendment M35 says.
+     * Game-thread read here (the snapshot); the act's write is on the EDT under
+     * D136's guard, as 2.0.14's was.
+     */
+    static boolean manaUndoAvailable(final PlayerControllerHuman h) {
+        final forge.game.Game g = h.getGame();
+        final Player me = h.getPlayer();
+        if (g == null || me == null || g.getStack() == null || !g.getStack().canUndo(me)) {
+            return false;
+        }
+        final Player priority = g.getPhaseHandler().getPriorityPlayer();
+        return priority != null && priority == me;
+    }
+
+    /** D553: 2.0.14's {@code PlayerControllerHuman.tryUndoLastAction}, see {@link #manaUndoAvailable}. */
+    static boolean manaUndo(final PlayerControllerHuman h) {
+        if (!manaUndoAvailable(h)) {
+            return false;
+        }
+        if (h.getGame().getStack().undo()) {
+            final Input current = h.getInputQueue().getInput();
+            if (current instanceof InputPassPriority) {
+                current.showMessageInitial();  // the prompt shows the untapped source again
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * <b>D553: the priority prompt's Cancel reads {@code Undo (n)} again.</b>
+     * 2.0.14's {@code InputPassPriority.showNormalPrompt} (javap of the 2.0.14
+     * jar) wrote {@code updateButtons(owner, "OK", "Undo (" + stack.getUndoStackSize()
+     * + ")", true, true, true)} when {@code canUndoLastAction()} held, and
+     * {@code "End Turn"} otherwise; 2.0.16's asks its {@code UndoManager}, which
+     * {@link Bootstrap} keeps off, so it always writes {@code "End Turn"}.  When
+     * the engine writes that priority prompt's pair ({@code lblOK},
+     * {@code lblEndTurn}) on an {@code InputPassPriority} and
+     * {@link #manaUndoAvailable} holds -- 2.0.14's own predicate -- the wire
+     * carries 2.0.14's label, and {@code act: buttonCancel} undoes
+     * ({@link #manaUndo}) as 2.0.14's {@code onCancel} did.  Otherwise the
+     * engine's label, verbatim.
+     */
+    private String manaUndoCancelLabel(final String label1, final String label2) {
+        if (label2 == null || label1 == null) {
+            return label2;
+        }
+        final forge.util.Localizer loc = forge.util.Localizer.getInstance();
+        if (!label2.equals(loc.getMessage("lblEndTurn")) || !label1.equals(loc.getMessage("lblOK"))) {
+            return label2;
+        }
+        final PlayerControllerHuman h = humanController();
+        if (h == null || !(h.getInputQueue().getInput() instanceof InputPassPriority) || !manaUndoAvailable(h)) {
+            return label2;
+        }
+        return loc.getMessage("lblUndo") + " (" + h.getGame().getStack().getUndoStackSize() + ")";
+    }
+
+    /** D553: {@code buttonCancel} on the priority prompt undoes, as 2.0.14's {@code InputPassPriority.onCancel}. */
+    private static boolean cancelUndoes(final IGameController c) {
+        return c instanceof PlayerControllerHuman h
+                && h.getInputQueue().getInput() instanceof InputPassPriority
+                && manaUndoAvailable(h);
     }
 
     /** Our seat's controller as the concrete type, for the two members not on the interface. */
@@ -2764,13 +2868,6 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
             return "no";
         }
         return c.shouldAutoYield(raw) ? "yes" : null;
-    }
-
-    @Override
-    public forge.game.GameState getGamestate() {
-        fired("getGamestate");
-        unimpl("getGamestate");                // dev-mode "restore game state" only
-        return null;
     }
 
     // ==================================================================
@@ -3147,11 +3244,13 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
      * touching a view if the generation has moved.  That is sound rather than
      * lucky because of the order inside Forge: the only thing that can free
      * {@code Game-0} is the input being stopped, and
-     * {@code InputSyncronizedBase.stop()} runs {@code onStop()} first --
-     * {@code InputPassPriority.onStop} &rarr;
-     * {@code PlayerControllerHuman.clearActionableCards} &rarr;
-     * {@code IGuiGame.clearWeaklySelectable}, i.e. one of our
-     * {@link #engineInput} calls -- and only then counts the latch down.  So the
+     * {@code InputSyncronizedBase.stop()} calls {@code IGuiGame.setSelection}
+     * before anything else that can free it -- one of our {@link #engineInput}
+     * calls ({@link #setSelection}) -- and only then counts the latch down
+     * (Forge 2.0.16, javap: {@code onStop}, then {@code setSelection}, then the
+     * EDT post, {@code removeInput}, {@code countDown}; on 2.0.14 it was
+     * {@code InputPassPriority.onStop} &rarr; {@code clearActionableCards} &rarr;
+     * {@code clearWeaklySelectable}, D553).  So the
      * generation has already moved by the time the game thread can resume, and a
      * build that sees the old generation is a build the parked thread is still
      * parked for.  A menu dropped this way is stale regardless: Forge has left
@@ -4054,10 +4153,21 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
             pressOk(c, c::selectButtonOk);     // D136 condition 6
             break;
         case "buttonCancel":
+            if (cancelUndoes(c)) {
+                // D553: the button read "Undo (n)" (manaUndoCancelLabel) -- 2.0.14's
+                // onCancel undid first; the same guarded path as act: undo.
+                if (notNow("undo", c, genAtArrival, undosNotNow)) {
+                    return;
+                }
+                manaUndo((PlayerControllerHuman) c);
+                undosApplied.incrementAndGet();
+                refreshState();
+                break;
+            }
             c.selectButtonCancel();
             break;
         case "passPriority":
-            pressOk(c, c::passPriority);       // genuinely distinct from buttonOk; D136 condition 6
+            pressOk(c, () -> passPriority(c)); // genuinely distinct from buttonOk; D136 condition 6
             break;
         case "useMana": {
             final Object col = body.get("color");
@@ -4082,7 +4192,10 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
             if (notNow("undo", c, genAtArrival, undosNotNow)) {
                 return;
             }
-            c.undoLastAction();                // self-gated on canUndoLastAction (PCH:2698)
+            if (c instanceof PlayerControllerHuman) {
+                // D553: 2.0.14's tryUndoLastAction, self-gated on its canUndoLastAction
+                manaUndo((PlayerControllerHuman) c);
+            }
             undosApplied.incrementAndGet();
             refreshState();
             break;
@@ -4761,7 +4874,16 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         // for this same key, so "Always Yes" answers the question in front of
         // you as well as every later one.
         c.setTriggerDecision(raw, decision, abilityScope);
-        c.setShouldAutoYield(raw, yield, abilityScope);
+        // D553: the store itself, as 2.0.14's PlayerControllerHuman.setShouldAutoYield
+        // was.  2.0.16's adds tryAutoPassNow(), which passes priority at once when the
+        // yielded item is the one on top -- so "Always yes" would also press OK for
+        // the player.  The board keeps 2.0.14's meaning: the yield answers the LATER
+        // prompts; the one in front of the player is still theirs to answer.
+        if (y != null) {
+            y.setShouldAutoYield(raw, yield, abilityScope);
+        } else {
+            c.setShouldAutoYield(raw, yield, abilityScope);
+        }
         yieldsSet.incrementAndGet();
     }
 
@@ -4883,7 +5005,8 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
      *       {@code InputSyncronizedBase.showAndWait()} is
      *       {@code inputQueue.setInput(this); awaitLatchRelease();} and
      *       {@code stop()} runs {@code onStop()} -> our {@code engineInput}
-     *       pushes -> {@code removeInput} -> {@code countDown}, in that order.
+     *       pushes ({@code setSelection} on Forge 2.0.16, D553) ->
+     *       {@code removeInput} -> {@code countDown}, in that order.
      *       So a non-null input means a thread is sitting in
      *       {@code cdlDone.await()} for it, and for a one-human match that
      *       thread is {@code Game-0}.  {@code InputLockUI} -- what Forge shows
@@ -5031,6 +5154,27 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         press.run();
         if (before instanceof InputPassPriority && currentInput(c) == before && inputGen.get() == gen) {
             passPress = new ActGuard.PassMark(before, gen, asks);
+        }
+    }
+
+    /**
+     * <b>Forge 2.0.16 (D553).</b>  {@code IGameController.passPriority()} is
+     * gone (and {@code PlayerControllerHuman}'s with it); {@code InputPassPriority}
+     * gained a public {@code passPriority()} in its place (javap of both jars).
+     * 2.0.14's body was "if the input is an {@code InputPassPriority}, press its
+     * OK", and nothing otherwise; 2.0.16's {@code onOk} first accepts a yield
+     * <i>suggestion</i> when one is on screen, so the act calls the input's own
+     * {@code passPriority()} -- the pass without the suggestion -- and stays a
+     * silent no-op on any other input, exactly as before.  On the EDT, like
+     * every act; it reads the same input 2.0.14 read ({@code getInputProxy}).
+     */
+    private static void passPriority(final IGameController c) {
+        if (!(c instanceof PlayerControllerHuman h)) {
+            return;
+        }
+        final Input in = h.getInputProxy().getInput();
+        if (in instanceof InputPassPriority ipp) {
+            ipp.passPriority();
         }
     }
 

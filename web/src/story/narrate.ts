@@ -887,9 +887,13 @@ function createNarrator(rawHeader: unknown, opts: NarratorOptions): Narrator {
    */
   const label = (ref: Ref, unknown = 'an unknown card', owner = true): string => {
     if (ref.name !== null && !ref.faceDown) {
+      // An engine effect object is named after its source WITH the source's id
+      // ("Okoye, Mighty and Adored (25)'s Effect"); on Forge 2.0.16 one can be a
+      // trigger's source, so the id is dropped here as tidyText drops it from text.
+      const name = ref.name.replace(/\s*\(\d{1,9}\)/g, '');
       return owner && g.ambiguous.has(ref.name) && typeof ref.controller === 'number'
-        ? `${poss(ref.controller)} ${ref.name}`
-        : ref.name;
+        ? `${poss(ref.controller)} ${name}`
+        : name;
     }
     if (ref.faceDown && ref.name !== null) return `a face-down ${ref.name}`;
     if (ref.faceDown) return 'a face-down card';

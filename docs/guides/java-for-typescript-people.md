@@ -100,7 +100,7 @@ becomes a separate file, `Smoke$Watcher.class`.
 This machine has an OpenJDK 21 **JRE**, not a JDK. That means: there is a `java`
 binary but **no `javac` binary**. There is also no Maven and no Gradle, and
 installing them wouldn't help, because Forge does not publish to Maven Central —
-`forge:forge-game:2.0.14` will never resolve for anyone, ever.
+`forge:forge-game:2.0.16` will never resolve for anyone, ever.
 
 So we do the simplest possible thing: compile our nine files against the jar on
 disk, into a directory, and run them with that same jar on the classpath.
@@ -108,8 +108,8 @@ disk, into a directory, and run them with that same jar on the classpath.
 ### What a jar is, and what the classpath is
 
 A **jar** is a ZIP archive of `.class` files, organised by package. Forge ships
-a *fat* jar — `forge-gui-desktop-2.0.14-jar-with-dependencies.jar`, 39,383,858
-bytes — which contains not just Forge but every library Forge depends on. That's
+a *fat* jar — `forge-gui-desktop-2.0.16-jar-with-dependencies.jar`, 32,204,893
+bytes (the pinned release, `tools/forge-engine.json`) — which contains not just Forge but every library Forge depends on. That's
 why we can write `import com.google.common.collect.Multimap;` (Google Guava) and
 `import org.eclipse.jetty.util.ajax.JSON;` (Jetty) in `Snap.java` and
 `Config.java` without installing anything: they're already inside that one file.
@@ -942,7 +942,8 @@ noise rather than a value, so we filter it to `null`.
 
 ### `JsonOut` is a `StringBuilder` with a bouncer
 
-There is no JSON library here. gson isn't in the 2.0.14 jar, and Jetty's writer
+There is no JSON library here. gson is banned (hard rule 5: it was missing from
+the 2.0.14 jar, and one writer is the point), and Jetty's writer
 would mean building a throwaway `Map` tree per frame, hundreds of times a game,
 on the game thread. So `Json.JsonOut` appends characters to a `StringBuilder` —
 Java's mutable string buffer, the thing you use instead of `+=` in a loop.
@@ -1108,7 +1109,7 @@ checkout and the jar we compile against. Never guess. Ask the jar:
 
 ```bash
 java -m jdk.jdeps/com.sun.tools.javap.Main \
-  -cp ~/forge/forge-gui-desktop-2.0.14-jar-with-dependencies.jar \
+  -cp var/forge-engine/2.0.16/forge-gui-desktop-2.0.16-jar-with-dependencies.jar \
   forge.game.card.CardView
 ```
 
@@ -1116,7 +1117,7 @@ That prints every member of the class as it exists *in the bytecode we link
 against*. It's a lot of output, so pipe it:
 
 ```bash
-export FORGE_JAR=~/forge/forge-gui-desktop-2.0.14-jar-with-dependencies.jar
+export FORGE_JAR=var/forge-engine/2.0.16/forge-gui-desktop-2.0.16-jar-with-dependencies.jar
 jp() { java -m jdk.jdeps/com.sun.tools.javap.Main -cp "$FORGE_JAR" "$@"; }
 
 jp forge.game.card.CardView | grep -i canBeShownTo
@@ -1149,7 +1150,7 @@ The single most useful thing `javap` tells you is what a method *returns*.
 ### Reading Forge source as prose
 
 A Forge **2.0.15-SNAPSHOT** source checkout may be available in the session
-scratchpad. It is slightly *ahead* of the 2.0.14 jar we compile against. Use it
+scratchpad. It is *older* than the 2.0.16 jar we compile against. Use it
 to answer "what does this actually do?" and "why?", because reading twenty lines
 of a method is worth an hour of guessing. Then:
 
@@ -1294,7 +1295,7 @@ in the repo has to change?
 **Step 1 — find the method.**
 
 ```bash
-export FORGE_JAR=~/forge/forge-gui-desktop-2.0.14-jar-with-dependencies.jar
+export FORGE_JAR=var/forge-engine/2.0.16/forge-gui-desktop-2.0.16-jar-with-dependencies.jar
 java -m jdk.jdeps/com.sun.tools.javap.Main -cp "$FORGE_JAR" \
   'forge.game.card.CardView$CardStateView' | grep -i rarity
 #   public forge.card.CardRarity getRarity();
@@ -1520,9 +1521,9 @@ exactly this distinction, and it's the reason M0 and M1 differ structurally.
 
 Chapters 3 to 6 teach you to read `HeadlessGuiBase`, `Smoke` and `Snap` — the
 first milestone's files. Everything the seat does since M2 goes through one file
-those chapters never open: `bridge/src/mtgtable/WireGuiGame.java`, **4,339
-lines**, the largest file in the bridge. It is the human seat's `IGuiGame`: every
-one of the 37 members Forge calls on a GUI lands there, and every frame the
+those chapters never open: `bridge/src/mtgtable/WireGuiGame.java`, **5,493
+lines** (2026-12-07), the largest file in the bridge. It is the human seat's `IGuiGame`: every
+one of the 27 members Forge 2.0.16 calls on a GUI (37 on 2.0.14; D553) lands there, and every frame the
 browser sees leaves from there. This chapter is its map, and **the file carries
 the same map itself**, as a comment block right after its licence header (§9.2).
 **Every line number here was re-checked on 2026-09-29**, after that header went
@@ -1561,27 +1562,27 @@ believe the header, then fix this table.
 
 | § | lines | section | methods | thread | lock | governed by |
 |---|---|---|---|---|---|---|
-| — | 212-252 | the class comment, then the class declaration (251) | the three rules the file is written to: a push touches only `getId()` on a view; only the game thread may block; no thread of ours is named `Game*` | — | — | report 07 §2.5, hard rules 2-3 |
-| — | 253-899 | construction and injected wiring | the constructor (582), `setHostedMatch` (602), `setSession` (607), `setLogFactory` (617), `awaitGameEnd` (744) and `awaitGameStart` (749) with their `await` (776), the run summary's counters (`unimplemented` 793 … `refreshesSkipped` 892) | `main` | `lifecycle` (the game counters, which `main` waits on) | report 07 §3; **D44** (one log per game) |
-| — | 900-1089 | frame emission | `emit` (911), `logC2s` (994), `envelope` (1030), `notice` (1057), `unimpl` (1078), `fired` (1086) | any thread that emits: the game thread (`state`), the EDT (`input`, notices), the transport thread, `main` (game 1's `hello_ok`); in the build, `OverRaceSelfTest`'s `mtg-table-bg` threads | **the current `GameLog`'s monitor**, held across numbering a frame and pushing it (947, 1012) | protocol §1 and §8.4; `over` is terminal (the re-check at 968 and 1013, `OverRaceSelfTest`) |
-| 1 | 1090-1299 | `openView`, the wiring hook | `openView` (1102), `seedPhaseStops` (1189), `resetForGame` (1244) | game 1: the thread that calls `HostedMatch.startMatch` (`main`); later games: the EDT, from an `act: newGame` | `lifecycle`; `deferred` and `inputLock` inside the reset | report 07 §4.1; **D44**, amendment M38 (the one reset hook); **D38** |
-| 2 | 1300-1663 | `handleGameEvents`, THE snapshot hook | `handleGameEvents` (1320), `flushState` (1335), `OutcomeWatcher` (1425), `FinishWatcher` (1447), `engineFinished` (1463), the test hooks (1479-1587), `captureOutcome` (1609; its hop at 1615) | the game thread; a batch that arrives on any other thread is buffered in `deferred` (1316-1323); `engineFinished` runs on the EDT | `deferred`'s monitor; `emit`'s | hard rule 3, **D5**; **D114** (`FinishWatcher`); **D39** (the hop's tag); amendments M4/M11 |
-| 3 | 1664-1978 | the input path | `InputState` (1669), `engineInput` (1725), `mutateInput` (1737), `inputBody` (1753), `showPromptMessage` (1804), `updateButtons` (1819), `setSelectables` (1842), `setHighlighted` (1868), `setCard` (1904), `peekInput` (M65 / M66: what `InputPeek` reads off the input on the seat's queue), … | Forge pushes from the EDT, the game thread and the click thread | **`inputLock`**: the struct and its generation change together (1734-1741); the push happens after the lock is released (1742) | **D22** (`inputGen`), amendment M42 (`inputSeen`), protocol §4 |
-| 4 | 1979-2151 | the other pushes | `updateCurrentPlayer` (1989, `AbstractGuiGame`'s own abstract member), the overlays, `message` (2040), `showErrorDialog` (2046), `finishGame` (2052), `engineCrashed` (2074), `afterGameEnd` (2087), `emitOver` (2104) | mostly the EDT; `engineCrashed` on the dying `Game-n` thread; `emitOver` from whichever thread saw the outcome | `this` (so `over` is emitted once); `lifecycle` (games finished) | amendments M4/M11; **D114**; **D115** |
-| 5 | 2152-2264 | `openZones` / `tempShowZones`: hints, not questions | `tempShowZones` (2166), `openZones` (2182), `restoreOldZones` (2203), `hideZones` (2209), the zone-hint helpers (2206-2255) | the EDT (`openZones` sometimes the game thread) | `inputLock` (through `engineInput`) | protocol §4.3 |
-| 6 | 2265-2282 | phase stops | `isUiSetToSkipPhase` (2275) | the game thread | none (a `ConcurrentHashMap`) | **D19**, **D38** |
-| 6b | 2290-2550 | the comfort snapshot | the four M6 answers `Snap` cannot compute and M61's `playable`: the `Snap.Comfort` object (2299), `playableNow` (2368), `stopNames` (2392), `activeYieldJson` (2408), `undoStateJson` (2449), the yield handles (`rawYieldKey` 2495 — lint rule 4b's one `getKey()` is on 2496 — `handleFor` 2500, `standingYield` 2525) | the game thread (inside `Snap.state`) | none | **D41**, **D42** |
-| 7 | 2762-3946 | the ask path | `ask` (2780), `decode` (2838), `askChecked` (2881: the M68 loop — the kind's rule over the answer, a refused one asked again with a `reason`, D426), the option writers (2921-3024), then the blocking members: `getAbilityToPlay` (3028; M69's lone-ability menu at 3050, D427; its asynchronous menu, 3105-3314, its hop at 3168), `confirm` (3317), `getChoices` (3417), `order` (3463), `chooseSingleEntityForEffect` (3527), `assignCombatDamage` (3613), `assignGenericAmount` (3743), `manipulateCardList` (3873), `sideboard` (3924), … | **the game thread, which parks** until the answer comes; `getAbilityToPlay` arrives on the EDT and hops (**D22**) | the log's monitor while the ask is numbered (2823-2831); none while parked | protocol §5 and §5.4 (every ask answerable with null); **D15**, **D24**; **D20**, **D22**; **D424**, **D426** (the rules gate), **D427** |
-| 8 | 3457-4243 | the inbound path: acts | `onAct` (3462), `applyAct` (3489), `concede` (3696), `setPhaseStop` (3808), `newGame` (3910), `yieldTo` (3978) with M64's `yieldToEndStepOrOpponent` and `EndStepWatcher` (a game-thread subscriber), `setYield` (4059), `refreshState` (4151; its hop at 4160), `refreshSnapshot` (4184), `enginePausedForSeat` (4232) | `onAct` on the transport thread; `applyAct` on the **EDT**; `refreshSnapshot` on a second `Game-n` worker | the log's monitor (the act's c2s line) | **D17** (acts on the EDT), **D39** (the refresh hop), **D41**, **D42**, **D114**, amendment M8 |
-| 8b | 4244-4497 | the acts that write the engine from the EDT; answers, resync, disconnect | `notNow` (4264), `engineFacts` (4309), `GuardFeeds` (4318), `pressOk` (4361), `onAnswer` (4381), `onResync` (4416), `onDisconnect` (4471), `close` (4489) | `notNow` / `pressOk` on the EDT; `onAnswer`, `onResync`, `onDisconnect` on the transport thread | none of its own: volatile reads and atomics (a frame written here takes the log's monitor in `emit` / `logC2s`) | **D136**, amendment M48; **D27**, amendment M42; **D24** |
-| 9 | 4498-4554 | answer coercion | `asInt` (4510), `asBool` (4514), `asIntArray` (4518), `asIntMap` (4522), `indexOfIdentity` (4527), `actBody` (4532) — the rest is `Ask.java` | any (pure functions) | none | protocol §5.3 |
+| — | 228-271 | the class comment, then the class declaration (270) | the three rules the file is written to: a push touches only `getId()` on a view; only the game thread may block; no thread of ours is named `Game*` | — | — | report 07 §2.5, hard rules 2-3 |
+| — | 272-1017 | construction and injected wiring | the constructor (670), `setHostedMatch` (690), `setSession` (695), `setLogFactory` (705), `awaitGameEnd` (839) and `awaitGameStart` (844) with their `await` (871), the run summary's counters (`unimplemented` 888 … `refreshesSkipped` 1010) | `main` | `lifecycle` (the game counters, which `main` waits on) | report 07 §3; **D44** (one log per game) |
+| — | 1018-1207 | frame emission | `emit` (1029), `logC2s` (1112), `envelope` (1148), `notice` (1175), `unimpl` (1196), `fired` (1204) | any thread that emits: the game thread (`state`), the EDT (`input`, notices), the transport thread, `main` (game 1's `hello_ok`); in the build, `OverRaceSelfTest`'s `mtg-table-bg` threads | **the current `GameLog`'s monitor**, held across numbering a frame and pushing it (1067, 1132) | protocol §1 and §8.4; `over` is terminal (the re-check at 1088 and 1133, `OverRaceSelfTest`) |
+| 1 | 1208-1428 | `openView`, the wiring hook | `openView` (1220), `seedPhaseStops` (1312), `resetForGame` (1367) | game 1: the thread that calls `HostedMatch.startMatch` (`main`); later games: the EDT, from an `act: newGame` | `lifecycle`; `deferred` and `inputLock` inside the reset | report 07 §4.1; **D44**, amendment M38 (the one reset hook); **D38** |
+| 2 | 1429-1793 | `handleGameEvents`, THE snapshot hook | `handleGameEvents` (1449), `flushState` (1464), `OutcomeWatcher` (1555), `FinishWatcher` (1577), `engineFinished` (1593), the test hooks (1617-1725), `captureOutcome` (1739; its hop at 1745) | the game thread; a batch that arrives on any other thread is buffered in `deferred` (1452-1457); `engineFinished` runs on the EDT | `deferred`'s monitor; `emit`'s | hard rule 3, **D5**; **D114** (`FinishWatcher`); **D39** (the hop's tag); amendments M4/M11 |
+| 3 | 1794-2237 | the input path | `InputState` (1799), `engineInput` (1867), `mutateInput` (1892), `inputBody` (1908), `showPromptMessage` (2019), `updateButtons` (2034), `setSelection` (2094, **D553**: on Forge 2.0.16 one call replaces 2.0.14's `setSelectables`, `clearSelectables`, `setHighlighted`, `setWeaklySelectable` and `clearWeaklySelectable`) and its zone hint (2133), `setCard` (2163), `peekInput` (2005; M65 / M66: what `InputPeek` reads off the input on the seat's queue), … | Forge pushes from the EDT, the game thread and the click thread | **`inputLock`**: the struct and its generation change together (1897-1904); the push happens after the lock is released (1905) | **D22** (`inputGen`), amendment M42 (`inputSeen`), protocol §4 |
+| 4 | 2238-2414 | the other pushes | `updateCurrentPlayer` (2248, `AbstractGuiGame`'s own abstract member), the overlays, `message` (2303), `showErrorDialog` (2309), `finishGame` (2315), `engineCrashed` (2337), `afterGameEnd` (2350), `emitOver` (2367) | mostly the EDT; `engineCrashed` on the dying `Game-n` thread; `emitOver` from whichever thread saw the outcome | `this` (so `over` is emitted once); `lifecycle` (games finished) | amendments M4/M11; **D114**; **D115** |
+| 5 | 2415-2488 | `openZones`: a hint, not a question | `openZones` (2440), the zone-hint helpers (2458-2487); on Forge 2.0.16 `tempShowZones`, `hideZones` and `restoreOldZones` are gone, and `setSelection` carries the selection's zones (**D553**) | the EDT (`openZones` sometimes the game thread) | `inputLock` (through `engineInput`) | protocol §4.3 |
+| 6 | 2489-2512 | phase stops | `isUiSetToSkipPhase` (2499) | the game thread | none (a `ConcurrentHashMap`) | **D19**, **D38** |
+| 6b | 2513-2872 | the comfort snapshot | the four M6 answers `Snap` cannot compute, M61's and M63's: the `Snap.Comfort` object (2522), `playableNow` (2595), `activatableNow` (2619), `stopNames` (2644), `activeYieldJson` (2660), `undoStateJson` (2702); **D553**'s mana undo — `manaUndoAvailable` (2730), `manaUndo` (2741), `manaUndoCancelLabel` (2769: the priority Cancel's `Undo (n)`), `cancelUndoes` (2785); the yield handles (`rawYieldKey` 2824 — lint rule 4b's one `getKey()` is on 2825 — `handleFor` 2829, `standingYield` 2854) | the game thread (inside `Snap.state`); the mana undo on the EDT | none | **D41**, **D42**, **D413**, **D420**, **D553** |
+| 7 | 2873-4059 | the ask path | `ask` (2891), `decode` (2949), `askChecked` (2992: the M68 loop — the kind's rule over the answer, a refused one asked again with a `reason`, D426), the option writers (3032-3135), then the blocking members: `getAbilityToPlay` (3139; M69's lone-ability menu at 3161, D427; its asynchronous menu, 3216-3427, its hop at 3281), `confirm` (3430), `getChoices` (3530), `order` (3576), `chooseSingleEntityForEffect` (3640), `assignCombatDamage` (3726), `assignGenericAmount` (3856), `manipulateCardList` (3986), `sideboard` (4037), … | **the game thread, which parks** until the answer comes; `getAbilityToPlay` arrives on the EDT and hops (**D22**) | the log's monitor while the ask is numbered (2934-2942); none while parked | protocol §5 and §5.4 (every ask answerable with null); **D15**, **D24**; **D20**, **D22**; **D424**, **D426** (the rules gate), **D427** |
+| 8 | 4060-5032 | the inbound path: acts | `onAct` (4065), `applyAct` (4092), `concede` (4229), `setPhaseStop` (4425), `newGame` (4527), `yieldTo` (4595) with M64's `yieldToEndStepOrOpponent` (4670) and `EndStepWatcher` (4732, a game-thread subscriber), `setYield` (4838), `refreshState` (4939; its hop at 4948), `refreshSnapshot` (4972), `enginePausedForSeat` (5021) | `onAct` on the transport thread; `applyAct` on the **EDT**; `refreshSnapshot` on a second `Game-n` worker | the log's monitor (the act's c2s line) | **D17** (acts on the EDT), **D39** (the refresh hop), **D41**, **D42**, **D114**, amendment M8 |
+| 8b | 5033-5436 | the acts that write the engine from the EDT; answers, resync, disconnect | `notNow` (5053), `engineFacts` (5098), `GuardFeeds` (5107), `pressOk` (5150), `passPriority` (5171, **D553**: `IGameController.passPriority()` is gone on 2.0.16, so the act calls `InputPassPriority.passPriority()`), `onAnswer` (5191), `onResync` (5226), `onDisconnect` (5281), `close` (5300); D448's `abandonForAbsentSeat` (5348), `abandonRefusal` (5389), `newGameAfterAbandon` (5426) | `notNow` / `pressOk` on the EDT; `onAnswer`, `onResync`, `onDisconnect` on the transport thread; D448's pair on `main`, posting to the EDT | none of its own: volatile reads and atomics (a frame written here takes the log's monitor in `emit` / `logC2s`) | **D136**, amendment M48; **D27**, amendment M42; **D24**; **D448**, M70 |
+| 9 | 5437-5493 | answer coercion | `asInt` (5449), `asBool` (5453), `asIntArray` (5457), `asIntMap` (5461), `indexOfIdentity` (5466), `actBody` (5471) — the rest is `Ask.java` | any (pure functions) | none | protocol §5.3 |
 
-*(2026-10-12, D426/D427: row 7 is current; the other rows' numbers lag the
-header by up to ~360 lines — believe the header, then fix them.)*
+*(2026-12-07, D553: the header and this table regenerated together from the file as
+the port left it — every number above is the header's.)*
 
 Three places in the file hop onto Forge's game pool so that a thread named
-`Game-n` may walk the views: `captureOutcome` (the hop at 1615, tagged **D39**),
-`asyncAbilityMenu` (2835, **D22**) and `refreshState` (4112, **D39**). Each carries an `// ALLOW hop:` tag naming its
+`Game-n` may walk the views: `captureOutcome` (the hop at 1745, tagged **D39**),
+`asyncAbilityMenu` (3281, **D22**) and `refreshState` (4948, **D39**). Each carries an `// ALLOW hop:` tag naming its
 argument, and `tools/lint-bridge.sh` fails a fourth (hard rule 3, **D181**).
 
 ### 9.3 Java's concurrency words, in TypeScript terms

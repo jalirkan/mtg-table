@@ -1016,6 +1016,45 @@ public final class Snap {
         return out;
     }
 
+    /** A card's place for a zone hint: the player whose zone holds it, and the zone's wire name. */
+    public record ZoneOf(int playerId, String zone) { }
+
+    /**
+     * Where each card sits, for {@code WireGuiGame.setSelection}'s zone hint
+     * (D553): every card in a player's hand, graveyard, exile, command zone or
+     * library, as that player's id and the zone's lower-case {@code ZoneType}
+     * name -- the battlefield and the stack are the table and are left out, as
+     * every zone hint since 2.0.14 left them out.  Ids and names only: the hint
+     * this feeds names a player's zone, never a card, and only for a card id the
+     * selection has already put on the wire.  Game thread (it is a view walk).
+     */
+    public static Map<Integer, ZoneOf> zoneIndex(final GameView game) {
+        assertGameThread("Snap.zoneIndex");
+        final Map<Integer, ZoneOf> out = new java.util.HashMap<>(256);
+        for (final PlayerView p : players(game)) {
+            final int pid = p.getId();
+            placeZone(out, pid, "hand", p.getHand());
+            placeZone(out, pid, "graveyard", p.getGraveyard());
+            placeZone(out, pid, "exile", p.getExile());
+            placeZone(out, pid, "command", p.getCommand());
+            placeZone(out, pid, "library", p.getLibrary());
+        }
+        return out;
+    }
+
+    private static void placeZone(final Map<Integer, ZoneOf> out, final int playerId, final String zone,
+                                  final Iterable<CardView> cards) {
+        if (cards == null) {
+            return;
+        }
+        final ZoneOf z = new ZoneOf(playerId, zone);
+        for (final CardView cv : cards) {
+            if (cv != null) {
+                out.putIfAbsent(Integer.valueOf(cv.getId()), z);
+            }
+        }
+    }
+
     private static void indexZone(final Map<Integer, CardView> out, final Iterable<CardView> cards) {
         if (cards == null) {
             return;

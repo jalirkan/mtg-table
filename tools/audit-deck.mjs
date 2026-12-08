@@ -24,7 +24,7 @@
 // IT CANNOT CHANGE HOW THE GAME RUNS.  It never touches forge-home/ or
 // var/forge/: every run builds a throwaway Forge home under var/audit-deck/<key>/
 // (res/ symlinked read-only beside the jar, exactly as tools/make-forge-home.sh
-// derives it; a fresh userDir; forge-home/custom-cards/*.txt copied in, as
+// derives it; a fresh userDir with an empty overlay directory, as
 // make-forge-home.sh does) and points -Dmtgtable.config at a config written
 // there.  --overlay adds scripts to THAT home only.
 //
@@ -131,13 +131,8 @@ const custom = path.join(user, 'custom');
 fs.rmSync(custom, { recursive: true, force: true });
 for (const d of ['cards', 'tokens', 'editions']) fs.mkdirSync(path.join(custom, d), { recursive: true });
 const copied = { cards: 0, tokens: 0, editions: 0 };
-// 1. what make-forge-home.sh copies for the real game (decision D14)
-const committed = path.join(REPO, 'forge-home', 'custom-cards');
-if (fs.existsSync(committed)) {
-  for (const f of fs.readdirSync(committed)) {
-    if (f.endsWith('.txt')) { fs.copyFileSync(path.join(committed, f), path.join(custom, 'cards', f)); copied.cards++; }
-  }
-}
+// 1. the real game loads no custom card script (D554 retired D14's overlay), so
+//    nothing is copied for it.
 // 2. each --overlay.  Card scripts are FLATTENED into custom/cards/overlay-<n>/:
 //    CardStorageReader.collectCardFiles skips a directory named "upcoming" on a
 //    non-development build, so copying Forge's own layout would hide the very
@@ -246,7 +241,7 @@ const rel = (p) => (p && p.startsWith(REPO + path.sep) ? path.relative(REPO, p) 
 console.log(`engine    ${rel(r.engine.jar)}  (${r.engine.version}${r.engine.developmentBuild ? ', development build' : ''})`);
 console.log(`home      ${rel(r.engine.forgeHome)}   (throwaway; forge-home/ and var/forge/ untouched)`);
 console.log(`overlay   ${copied.cards} card script(s), ${copied.tokens} token script(s), ${copied.editions} edition file(s)`
-  + `${opts.overlays.length ? ` from ${opts.overlays.map(rel).join(', ')}` : ' (the committed forge-home/custom-cards only)'}`);
+  + `${opts.overlays.length ? ` from ${opts.overlays.map(rel).join(', ')}` : ' (none: the game loads no custom card script, D554)'}`);
 for (const [code, e] of Object.entries(r.engine.editions || {})) {
   if (code === '???') continue;
   console.log(`edition   ${code}: ${e ? `${e.name}, ${e.type}, ${e.entries} entries` : 'NOT KNOWN to this engine'}`);

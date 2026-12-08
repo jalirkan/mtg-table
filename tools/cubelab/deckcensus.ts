@@ -671,9 +671,12 @@ export function cubeCtx(pool: Pick<CubePool, 'cards'>): DrawCtx {
 /** The jar's directory's res/cardsfolder/cardsfolder.zip: $FORGE_JAR, else config.json's forgeJar (hard rule 9). */
 export function defaultScriptsZip(repo: string): string {
   let jar = process.env.FORGE_JAR;
-  if (!jar) { try { jar = (JSON.parse(fs.readFileSync(path.join(repo, 'config.json'), 'utf8')) as { forgeJar?: string }).forgeJar; } catch { /* none */ } }
-  if (!jar) throw new Error('decks: no FORGE_JAR and no forgeJar in config.json; pass --scripts <Forge res/cardsfolder/cardsfolder.zip>');
-  if (jar.startsWith('~/')) jar = path.join(os.homedir(), jar.slice(2));   // D516: config.json's leading ~/ only
+  if (!jar) {
+    try { jar = (JSON.parse(fs.readFileSync(path.join(repo, 'config.json'), 'utf8')) as { forgeJar?: string }).forgeJar; } catch { /* none */ }
+    if (!jar) throw new Error('decks: no FORGE_JAR and no forgeJar in config.json; pass --scripts <Forge res/cardsfolder/cardsfolder.zip>');
+    if (jar.startsWith('~/')) jar = path.join(os.homedir(), jar.slice(2));   // D516: config.json's leading ~/ only
+    else if (!path.isAbsolute(jar)) jar = path.join(repo, jar);                // D556: else relative to the repo root
+  }
   return path.join(path.dirname(jar), 'res', 'cardsfolder', 'cardsfolder.zip');
 }
 

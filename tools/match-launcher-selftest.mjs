@@ -327,7 +327,7 @@ try {
   await bad('a count that is not a number', { ...req1, deck: deck('Str', [['40', 'Mountain']]) }, 400, /count/);
   await bad('over 250 cards', { ...req1, deck: deck('Huge', [[200, 'Mountain'], [51, 'Shock']]) }, 400, /251 cards \(at most 250\)/);
   await bad('a count over 250', { ...req1, deck: deck('Huge', [[251, 'Mountain']]) }, 400, /1-250/);
-  await bad('an unknown profile', { ...req1, aiProfile: 'Hard' }, 400, /Default, Cautious, Reckless, Experimental|aiProfile must be/);
+  await bad('an unknown profile', { ...req1, aiProfile: 'NoSuchProfile' }, 400, /Default, Cautious, Reckless, Experimental|aiProfile must be/);
   await bad('games 0', { ...req1, games: 0 }, 400, /games/);
   await bad('an unknown aiPolicy', { ...req1, aiPolicy: 'hard' }, 400, /aiPolicy must be one of plain, outlets, search/);
   await bad('aiPolicy in the wrong case', { ...req1, aiPolicy: 'Search' }, 400, /aiPolicy/);
@@ -547,14 +547,14 @@ try {
     && checkWake('{}').aiPolicy === null && ['"Search"', '"hard"', '"search --seat 1"', '3', 'null'].every((v) => checkWake(`{"aiPolicy":${v}}`).problems.length === 1));
   check('checkWake: {} and unknown keys are the D308 wake', checkWake('{}').aiProfile === null && checkWake('{"x":1}').problems.length === 0);
   check('checkWake: a profile in any case, canonical', checkWake('{"aiProfile":"cAuTiOuS"}').aiProfile === 'Cautious');
-  check('checkWake: a bad profile, JSON or shape is a problem', checkWake('{"aiProfile":"Hard"}').problems.length === 1 && checkWake('{"aiProfile":3}').problems.length === 1
+  check('checkWake: a bad profile, JSON or shape is a problem', checkWake('{"aiProfile":"NoSuchProfile"}').problems.length === 1 && checkWake('{"aiProfile":3}').problems.length === 1
     && checkWake('nope').problems[0] === 'the body is not JSON' && checkWake('[1]').problems.length === 1 && checkWake('"Cautious"').problems.length === 1);
   check('checkWake (D384): a seed is a non-negative safe integer', checkWake('{"seed":0}').seed === 0 && checkWake('{"seed":9007199254740991,"aiProfile":"reckless"}').seed === Number.MAX_SAFE_INTEGER
     && checkWake('{"seed":42}').aiProfile === null && checkWake('{}').seed === null);
   check('checkWake (D384): a negative, fractional, string, too-large or null seed is a problem', ['-1', '1.5', '"7"', '9007199254740992', '1e300', 'null', 'true'].every((v) => {
     const c = checkWake(`{"seed":${v}}`);
     return c.problems.length === 1 && /^seed must be a whole number/.test(c.problems[0]) && c.seed === null;
-  }) && checkWake('{"seed":-1,"aiProfile":"Hard"}').problems.length === 2);
+  }) && checkWake('{"seed":-1,"aiProfile":"NoSuchProfile"}').problems.length === 2);
   r = await http({ port: W.coachPort });
   check('/health: engine_start_profile 1, engine_start_seed 1, engine_start_policy 1 (D414)', r.json?.engine_start === 1 && r.json?.engine_start_profile === 1 && r.json?.engine_start_seed === 1 && r.json?.engine_start_policy === 1, r.body);
   const wn = onW().length;
@@ -562,7 +562,7 @@ try {
   for (let i = 0; i < 100 && alive(onW().at(-1)?.pid); i++) await sleep(100);
   await untilIdle(W.coachPort);
   // Refusals start nothing.
-  for (const [what, body] of [['an unknown profile', '{"aiProfile":"Hard"}'], ['a non-string profile', '{"aiProfile":["Cautious"]}'], ['a body that is not JSON', 'Cautious'], ['a JSON array', '["Cautious"]'],
+  for (const [what, body] of [['an unknown profile', '{"aiProfile":"NoSuchProfile"}'], ['a non-string profile', '{"aiProfile":["Cautious"]}'], ['a body that is not JSON', 'Cautious'], ['a JSON array', '["Cautious"]'],
     ['a negative seed (D384)', '{"seed":-1}'], ['a fractional seed (D384)', '{"seed":2.5}'], ['a string seed (D384)', '{"seed":"42"}'], ['an unsafe seed (D384)', '{"seed":18446744073709551615}'],
     ['an unknown aiPolicy (D414)', '{"aiPolicy":"hard"}']]) {
     r = await wakeWith(body);
@@ -644,7 +644,7 @@ try {
     && r.json?.warnings?.length === 1 && /Reckless was not applied/.test(r.json.warnings[0]) && onR().length === rn, `${r.status} ${r.body}`);
   r = await wakeWith('{"aiProfile":"default"}', R.coachPort);
   check('while running, the profile it plays: no warning', r.status === 200 && r.json?.already === true && r.json?.warnings === undefined && onR().length === rn, r.body);
-  r = await wakeWith('{"aiProfile":"Hard"}', R.coachPort);
+  r = await wakeWith('{"aiProfile":"NoSuchProfile"}', R.coachPort);
   check('while running, a bad profile: still 400', r.status === 400 && onR().length === rn, r.body);
   r = await wakeWith('{"seed":7}', R.coachPort);
   check('while running, a seed (D384): 200 already, a warning that it was not applied, no restart', r.status === 200 && r.json?.already === true

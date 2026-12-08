@@ -29,7 +29,11 @@ set -euo pipefail
 
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../tools" && pwd)/config.sh"
 
-[ -f "$FORGE_JAR" ] || { echo "FORGE_JAR not found: $FORGE_JAR"; exit 1; }
+[ -f "$FORGE_JAR" ] || {
+  echo "FORGE_JAR not found: $FORGE_JAR"
+  if forge_jar_is_pinned; then echo "  it is the pinned engine (D556): run ./tools/get-forge.sh, or ./bridge/build.sh, which runs it"; fi
+  exit 1
+}
 [ -d "$REPO_ROOT/bridge/out" ] || { echo "not built yet -- run ./bridge/build.sh"; exit 1; }
 [ $# -ge 1 ] || { echo "usage: $0 <main-class> [args...]"; exit 1; }
 

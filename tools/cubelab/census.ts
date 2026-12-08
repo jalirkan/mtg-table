@@ -260,9 +260,12 @@ export const sha12 = (s: string | Buffer): string => createHash('sha256').update
 /** The jar's directory's res/editions: $FORGE_JAR (tools/config.sh exports it), else config.json's forgeJar (hard rule 9). */
 export function defaultEditionsDir(repo: string): string {
   let jar = process.env.FORGE_JAR;
-  if (!jar) jar = (JSON.parse(fs.readFileSync(path.join(repo, 'config.json'), 'utf8')) as { forgeJar?: string }).forgeJar;
-  if (!jar) throw new Error('census: no FORGE_JAR and no forgeJar in config.json; pass --editions <Forge res/editions>');
-  if (jar.startsWith('~/')) jar = path.join(os.homedir(), jar.slice(2));   // D516: config.json's leading ~/ only
+  if (!jar) {
+    jar = (JSON.parse(fs.readFileSync(path.join(repo, 'config.json'), 'utf8')) as { forgeJar?: string }).forgeJar;
+    if (!jar) throw new Error('census: no FORGE_JAR and no forgeJar in config.json; pass --editions <Forge res/editions>');
+    if (jar.startsWith('~/')) jar = path.join(os.homedir(), jar.slice(2));   // D516: config.json's leading ~/ only
+    else if (!path.isAbsolute(jar)) jar = path.join(repo, jar);                // D556: else relative to the repo root
+  }
   return path.join(path.dirname(jar), 'res', 'editions');
 }
 
@@ -308,7 +311,7 @@ export function censusText(inp: CensusInputs): { text: string; rows: CensusRow[]
     ...POWERED.map((g) => `POWERED, ${g.group} (${g.names.length}): ${g.names.join('; ')}.`),
     `Restricted in Vintage but printed at common, so banded by rarity: ${RESTRICTED_AT_COMMON.join('; ')}.`,
     `${rows.length} cards: ${BANDS.map(by).join('; ')}.`,
-    `Supported by Forge 2.0.14 (drawable unless a basic land): ${BANDS.map((b) => `${b} ${sup(b)}`).join(', ')}; ${count((r) => r.labWr !== null)} cards have ${MIN_LAB_GAMES}+ lab games.`,
+    `Supported by the pinned Forge engine (drawable unless a basic land): ${BANDS.map((b) => `${b} ${sup(b)}`).join(', ')}; ${count((r) => r.labWr !== null)} cards have ${MIN_LAB_GAMES}+ lab games.`,
   ];
   return { text: censusTsv(rows, comments), rows, unmatchedMeta };
 }

@@ -18,7 +18,7 @@ that crosses one of the lines below will not be merged however good it is.
    never edited to say something else. [`DECISIONS.md`](DECISIONS.md) is the frozen history of D1–D378.
 4. **The gate, green, before a merge.** `./tools/check-all.sh` runs every check the repository has (the lints and
    their self-tests, the build, real games on the engine, the redaction checker, the web build and tests) and needs
-   Forge 2.0.14 installed (the [README](README.md#quickstart)). CI (`.github/workflows/checks.yml`) runs the gate's
+   the pinned Forge release, which `./tools/get-forge.sh` installs (the [README](README.md#quickstart)). CI (`.github/workflows/checks.yml`) runs the gate's
    engine-free half on every pull request; it is a subset of the gate, never a substitute.
 5. **Evidence, not adjectives.** What you ran and what it printed goes in the commit message or a dated file under
    `docs/evidence/`. A board change is played on the real engine before it is called done.

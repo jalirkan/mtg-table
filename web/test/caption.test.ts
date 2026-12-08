@@ -226,7 +226,7 @@ test('caption: on every frame it shows, it ends on the moment #story highlights 
 });
 
 test('caption: the strip hides before the first snapshot, on a quiet frame and at a new game', () => {
-  const g1 = logOf('fixtures/games/g1.jsonl');
+  const g1 = logOf('fixtures/games-2.0.14/g1.jsonl');   // D555: pins g1@208 -- the FROZEN corpus
   const index = captionIndexOf(g1.header, g1.frames);
   assert.equal(captionAt(index, 0), null, 'no frame applied');
   assert.equal(captionAt(index, 1), null, 'only the handshake');

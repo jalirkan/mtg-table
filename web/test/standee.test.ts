@@ -89,6 +89,8 @@ import { decodePng } from '../src/personal/png.ts';
 import { isHidden, type AnyCard, type Frame } from '../src/protocol.ts';
 import { initialState, reduce, type ClientState } from '../src/reduce.ts';
 import { parseFrameLog } from '../src/transport/replay.ts';
+// D555: this file pins frames of particular games, so it reads the FROZEN corpus (web/test/corpus.ts).
+import { bothCorpora, FROZEN_DIR } from './corpus.ts';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const MODELS = validateModels(modelsJson).data;
@@ -414,9 +416,21 @@ function hostile(placed: Layout): Layout {
   return { ...placed, placements, byKey: new Map(placements.map((p) => [p.key, p])) };
 }
 
+/** D555: the hostile sweep runs over BOTH corpora (`bothCorpora()` in web/test/corpus.ts); its counts and its controls stay the frozen corpus's. */
+function* bothCorporaStates(): Generator<{ file: string; state: ClientState; stats: boolean }> {
+  for (const cf of bothCorpora()) {
+    const log = parseFrameLog(readFileSync(cf.path, 'utf8'));
+    let state = initialState();
+    for (const frame of log.frames as Frame[]) {
+      state = reduce(state, frame);
+      if (frame.type === 'state') yield { file: cf.label, state, stats: cf.corpus === 'frozen' };
+    }
+  }
+}
+
 function* corpusStates(): Generator<{ file: string; state: ClientState }> {
   for (const dir of ['games', 'synthetic']) {
-    const root = join(REPO, 'fixtures', dir);
+    const root = join(REPO, 'fixtures', dir === 'games' ? FROZEN_DIR : dir);
     if (!existsSync(root)) continue;
     for (const name of readdirSync(root).filter((f) => f.endsWith('.jsonl')).sort()) {
       const log = parseFrameLog(readFileSync(join(root, name), 'utf8'));
@@ -471,9 +485,11 @@ test('standee: over every board frame of the corpus made HOSTILE, the art index 
   let leaks = 0;
   let takenSkipped = 0;
   const files = new Set<string>();
-  for (const { file, state } of corpusStates()) {
-    frames += 1;
-    files.add(file);
+  let livingFrames = 0;
+  for (const { file, state, stats } of bothCorporaStates()) {
+    if (stats) frames += 1;
+    else livingFrames += 1;
+    if (stats) files.add(file);
     const plain = layout(state);
     const plainPoses = figurePose(plain, state.board?.combat ?? null, DATA, { models: MODELS });
     const turned = hostile(plain);
@@ -492,7 +508,7 @@ test('standee: over every board frame of the corpus made HOSTILE, the art index 
       const choices = standeeChoicesOf(placed, poses, art.art, relief.relief, { base: BASE, taken, canvas: REF });
       for (const name of art.asked) assert.ok(name !== '' && !name.startsWith(SECRET), `${file}: the art index was asked about a concealed card`);
       for (const id of relief.asked) assert.ok(!id.includes(SECRET), `${file}: the relief index was asked about a concealed card’s print`);
-      asked += art.asked.length;
+      if (stats) asked += art.asked.length;
       // Iff: exactly the eligible placements (each card once, the first placement in layout order).
       const expected = new Set<number>();
       const seen = new Set<number>();
@@ -507,12 +523,12 @@ test('standee: over every board frame of the corpus made HOSTILE, the art index 
         assert.ok(!taken.has(cardId));
         assert.equal(choice.map, `${BASE}${choice.key}.png`);
         assert.equal(choice.back, `${BASE}${choice.key}.back.jpg`);
-        chosen += 1;
+        if (stats) chosen += 1;
       }
-      if (given !== null && placed === turned) {
+      if (stats && given !== null && placed === turned) {
         mismatched += placed.placements.filter((p) => (p.back || isHidden(p.card)) && poses.get(p.cardId)?.anonymous === false).length;
       }
-      takenSkipped += [...taken.keys()].filter((id) => !choices.has(id) && poses.get(id)?.anonymous === false).length;
+      if (stats) takenSkipped += [...taken.keys()].filter((id) => !choices.has(id) && poses.get(id)?.anonymous === false).length;
       // The tier off, a build (no route) or `?standee=0`: nothing stands and nothing is asked.
       const off = spyArt();
       const offRelief = spyRelief();
@@ -526,9 +542,11 @@ test('standee: over every board frame of the corpus made HOSTILE, the art index 
       const control = spyArt();
       const controlRelief = spyRelief();
       ungated(placed, poses, control.art, controlRelief.relief);
-      leaks += controlRelief.asked.filter((id) => id.includes(SECRET)).length;
+      if (stats) leaks += controlRelief.asked.filter((id) => id.includes(SECRET)).length;
     }
   }
+  assert.ok(livingFrames > 0, 'the living corpus was not swept (D555)');
+  console.log(`standee: and ${String(livingFrames)} board frames of the living corpus, the gates' assertions only (D555)`);
   console.log(
     `standee: ${String(frames)} board frames of ${String(files.size)} recordings (× plain, hostile, hostile under the plain poses) — ` +
       `${String(asked)} face-up names looked up, ${String(chosen)} standees chosen, ${String(mismatched)} named poses on a back or a stub and ` +
@@ -903,7 +921,7 @@ function rasterSubject(stand: readonly number[], height: number, aspect: number,
 
 /** The state after the first `n` frames of a recording — the replay cursor's `@n`. */
 function stateAt(file: string, n: number): ClientState {
-  const log = parseFrameLog(readFileSync(join(REPO, 'fixtures', 'games', file), 'utf8'));
+  const log = parseFrameLog(readFileSync(join(REPO, 'fixtures', FROZEN_DIR, file), 'utf8'));
   let state = initialState();
   for (const frame of (log.frames as Frame[]).slice(0, n)) state = reduce(state, frame);
   return state;

@@ -20,7 +20,7 @@ directory and delete one it cannot parse. So these files are only ever read.
 | `wakanda.dck` | Wakanda (Marvel Super Heroes Black Panther) | **an AI deck.** G/W go-wide, 40 cards. The AI puts down a 2-drop a turn (T'Chaka, a Gallant Citizen, Shuri), widens the army with Okoye's Soldiers and Black Panther, Vanguard's tokens, attacks with all of it from its third turn, and keeps Swords to Plowshares for a real threat. |
 | `specs/*.json` (four) | — | **the AI decks' specs**: each `.dck` above and `doom-legion.dck` is written from one by `tools/build-deck.ts`, never typed by hand (below). |
 | `*-probe.dck` (thirteen) | … probe | test decks that force one engine path each. Never meant to be fun. |
-| `fra-rw-aggro.dck` | Reality Fracture red-white legends aggro | **the user's Reality Fracture pool** (FRA), 40 cards + 10 sideboard. **Does not play on Forge 2.0.14** — see below. |
+| `fra-rw-aggro.dck` | Reality Fracture red-white legends aggro | **the user's Reality Fracture pool** (FRA), 40 cards + 10 sideboard. Plays on Forge 2.0.16 since 2026-12-07 — see below. |
 | `fra-rw-aggro.txt` | — | the same list as the user wrote it, under a `#` header that says so. Not read by the engine. |
 
 ## Using them
@@ -28,7 +28,7 @@ directory and delete one it cannot parse. So these files are only ever read.
 ```bash
 ./scripts/play.sh                                        # your deck vs the villains (config.json's match block)
 ./scripts/play.sh --mirror                               # vs a copy of your own deck
-./scripts/play.sh --ai-profile Cautious                  # one of Forge's four AI profiles
+./scripts/play.sh --ai-profile Cautious                  # one of Forge's six AI profiles
 ./scripts/play.sh --ai-deck decks/masters-of-evil.dck   # the Masters of Evil (B/R villain aggro)
 ./scripts/play.sh --ai-deck decks/hulk-family.dck       # the Hulk family (R/G gamma stompy)
 ./scripts/play.sh --ai-deck decks/wakanda.dck           # Wakanda (G/W go-wide)
@@ -54,9 +54,11 @@ from `config.json`'s `match.aiDeck` — shipped as `decks/doom-legion.dck`, and
 does not read that block (**D106**): `./bridge/run.sh mtgtable.MtgTable` with no
 `--ai-deck` plays a mirror, which is also what keeps the gate's games fixed.
 
-`--ai-profile` picks one of the four `.ai` files in `forge-home/res/ai/`
-(`Default`, `Cautious`, `Reckless`, `Experimental`). **It is not a difficulty
-setting** — Forge has none. Each profile is 121 heuristic values (report 11 §9)
+`--ai-profile` picks one of the `.ai` files in `forge-home/res/ai/` — six on
+Forge 2.0.16: `Default`, `Cautious`, `Reckless`, `Experimental`, `Hard` and
+`Hardest` (the engine's list is the list, D553). **It is not a difficulty
+setting** — Forge has none; `Hard` and `Hardest` are Forge's file names, shown as
+they are. Each profile is 121 heuristic values (report 11 §9)
 whose effect is situational. In same-seed pairs against the automated seat —
 which attacks with everything every turn and so rarely leaves a blocker up —
 Cautious and Reckless were **not measurably different**. Against a seat that
@@ -75,8 +77,8 @@ state, not an error.
 Three passes, from the repo root:
 
 1. **static** (always, milliseconds): every line's Forge script found by its
-   `Name:` line — the D14 overlay in `forge-home/custom-cards/` first, because
-   that is what the engine loads — the edition file consulted for a line's set
+   `Name:` line — Forge's own cardsfolder (the D14 overlay that once came first
+   is retired: the game loads no custom card script, D554) — the edition file consulted for a line's set
    code, `AI:RemoveDeck:All` flagged (Forge's own "the AI cannot play this"),
    and the curve, colour pips and land/creature split printed;
 2. **engine** (default; `--no-engine` skips it, ~6 s): `./bridge/run.sh
@@ -161,14 +163,17 @@ shrink-and-fly package and two Teamwork spells.
   MSH does not print (report 08 §1).
 - Verified card by card in
   [`docs/research/08-deck-card-coverage.md`](../docs/research/08-deck-card-coverage.md):
-  27 of 28 faithful; A.I.M. Scientists' Trample is removed by the D14 overlay.
+  27 of 28 faithful on Forge 2.0.14, where A.I.M. Scientists' Trample was removed
+  by the D14 overlay; Forge 2.0.16's own script has no Trample, so the overlay is
+  retired (D554).
 
 ## `doom-legion.dck` — Doom Legion
 
 **The villains' deck: Doctor Doom's robots, HYDRA's endless agents, Kang across
 three of his identities, and Loki.** Built for the AI to play against Pacho's
 deck, from the same two sets (Marvel Super Heroes, MSH, and Marvel Super Heroes
-Commander, MSC), with every card confirmed in Forge 2.0.14 and on Scryfall.
+Commander, MSC), with every card confirmed in Forge 2.0.14 and on Scryfall (and
+still ok on 2.0.16: `tools/audit-deck.mjs`, 2026-12-07).
 
 ### Colours: blue-black, because that is where the villains are
 
@@ -251,6 +256,8 @@ workshop — Doom's iron mask under a green hood, HYDRA in green and yellow, the
 Kangs' blue masks. `docs/evidence/villain-identity.md` is what was measured, and
 `docs/handbook.md`'s *Villain identity* is what each one looks like.
 
+*2026-12-07 (D555):* re-recorded at the same seed and flags on Forge 2.0.16, it is a different game — 19 turns, and the villains **lose** (Pacho's seat wins); Doctor Doom's Doombots never come face up in it. The counts above are the 2.0.14 game's, which stays in the frozen corpus, `fixtures/games-2.0.14/`.
+
 ### What was checked (details: report 08 §8, `docs/evidence/match-setup.md`)
 
 - `node tools/check-deck.mjs decks/doom-legion.dck --scryfall` — PASS: 27 scripts
@@ -291,7 +298,7 @@ does cast. Report 08 §8.3b, `docs/evidence/match-setup.md` §D.6.
 
 ### Other villains you could swap in
 
-All in Forge 2.0.14 and in MSH/MSC; each is a one-line change, and
+All in Forge (checked on 2.0.14) and in MSH/MSC; each is a one-line change, and
 `tools/check-deck.mjs` then `tools/fetch-art.ts` is the whole procedure.
 
 - **Loki, Lord of Misrule** (MSC, `{3}{U}` 3/4) — a bigger Loki; its ability
@@ -311,32 +318,29 @@ All in Forge 2.0.14 and in MSH/MSC; each is a one-line change, and
 
 ---
 
-## `fra-rw-aggro.dck` — waiting for an official Forge release
+## `fra-rw-aggro.dck` — the Reality Fracture pool
 
 The user's Reality Fracture (Scryfall `fra`, Forge edition `FRA`) pre-release
 pool: red-white legends aggro, 40 main and 10 sideboard, copied line for line
 from the user's own list. Every line is `|FRA` except Austere Command, `|SPG`
 (the set's Special Guests reprint).
 
-**It does not play on the engine this repo runs, and that is a decision, not a
-bug** (DECISIONS.md **D109**–**D111**). Forge 2.0.14 predates the set: 17 of the
-main deck's 20 names have no script there, and Forge would drop those cards from
-the library without a word. So, on 2.0.14 and by design:
+**It plays since 2026-12-07**, when the repo switched to Forge 2.0.16, the
+official release that ships the set (D553–D556): `node tools/audit-deck.mjs
+decks/fra-rw-aggro.dck` reports **50 ok, 0 missing, 0 broken**, and `node
+tools/check-deck.mjs decks/fra-rw-aggro.dck` passes. Every card is Forge's own
+script.
 
-- `node tools/check-deck.mjs decks/fra-rw-aggro.dck` **fails** (and so does any
-  `check-deck.mjs decks/*.dck`);
-- `node tools/audit-deck.mjs decks/fra-rw-aggro.dck` reports **19 ok, 31
-  missing, 0 broken** (copies, main + sideboard) and exits 1;
-- no gate step plays it, and nothing hand-writes or overlays a card script to
-  make it play early (**D111**).
+*History:* Forge 2.0.14 predated the set (17 of the main deck's 20 names had no
+script; the audit read 19 ok, 31 missing), and the deck waited, by decision
+(DECISIONS.md **D109**–**D111**): no hand-written or overlaid card script, no
+daily build. That rule stands for every set the pinned engine lacks.
 
-What does work today: `node tools/fetch-art.ts` resolves all 28 of its names on
-Scryfall, the workshop lists its cards (with no figure facts yet), and the card
-browser lists the deck. Its opponent is a draft outside this directory,
-`docs/drafts/decks/fra-gb-leftovers.dck` (**D112**), until the user accepts it.
-The day an official Forge release ships the set is
-[`docs/research/14-engine-upgrade.md`](../docs/research/14-engine-upgrade.md)
-§0's checklist; report 08 §9 is the deck card by card.
+Its opponent is a draft outside this directory,
+`docs/drafts/decks/fra-gb-leftovers.dck` (**D112**, 40 ok on 2.0.16), until the
+user accepts it. Report 08 §9 is the deck card by card;
+[`docs/research/14-engine-upgrade.md`](../docs/research/14-engine-upgrade.md) is
+how the switch was planned.
 
 ---
 
@@ -384,6 +388,8 @@ the Masters of Evil's seat against Pacho's deck, seed 33 — chosen by a census 
 most creatures on the table (14 of 17). Every creature reads as itself in the
 arena and the workshop — the team as Zemo's squad, MACH-1's red lenses, Radioactive
 Man's glow (`docs/handbook.md`'s *More villain identity*; `docs/evidence/more-villain-identity.md`).
+
+*2026-12-07 (D555):* re-recorded at the same seed and flags on Forge 2.0.16, it is a different game — 32 turns, the Masters of Evil win. The counts above are the 2.0.14 game's, which stays in the frozen corpus, `fixtures/games-2.0.14/`.
 
 ## `hulk-family.dck` — Hulk Family
 
@@ -441,6 +447,8 @@ its 18 creatures on the table (Rick Jones mills five of its own Hulks). The Hulk
 are gamma bodies — green, red, grey-olive, the biggest people on the table
 (`docs/handbook.md`'s *More villain identity*).
 
+*2026-12-07 (D555):* re-recorded at the same seed and flags on Forge 2.0.16, it is a different game — 14 turns, the Hulk family wins. The counts above are the 2.0.14 game's, which stays in the frozen corpus, `fixtures/games-2.0.14/`.
+
 ## `wakanda.dck` — Wakanda
 
 **Black Panther's kingdom:** four Black Panthers (T'Challa, Claws of Bast, Most
@@ -483,6 +491,8 @@ creatures on the table, a 48-card table on its last turns. The Black Panthers we
 the panther's mask and cowl, and the Dora Milaje carry the spear, the kit's one new
 kind for these decks (`docs/handbook.md`'s *More villain identity*).
 
+*2026-12-07 (D555):* re-recorded at the same seed and flags on Forge 2.0.16, it is a different game — 17 turns, Wakanda wins. The counts above are the 2.0.14 game's, which stays in the frozen corpus, `fixtures/games-2.0.14/`.
+
 ---
 
 ## The probe decks
@@ -505,7 +515,7 @@ the path fires every game.
 | `search-probe.dck` | 20 Forest, 20 Rampant Growth | `choose_entities` with a `delayedReveal` (library search) | ten-games seed 2, `human-search-7` |
 | `sideboard-probe.dck` | 18 Forest, 22 Garruk's Companion; sideboard 15 Giant Growth | the `sideboard` ask between games | check-all step 9d |
 | `select-probe.dck` | 9 Mountain, 8 Island, 6 Lightning Bolt, 4 Into the Void, 4 Careful Study, 9 Gray Ogre | a player target ("any target"), a creatures-only multi-target, a discard-two list, attack and block declarations: `input.selectable.chosen` / `playerIds` (M65, M66) | `tools/ws-select-probe.mjs` (D421–D423) |
-| `trample-probe.dck` | 18 Forest, 22 Garruk's Companion | `assign_damage` (a trampler) | ten-games seed 8, `human-trample-7` |
+| `trample-probe.dck` | 18 Forest, 22 Garruk's Companion | `assign_damage` (a trampler) | ten-games seed 8, `human-trample-12` (`human-trample-7` in the frozen 2.0.14 corpus; seeds 1–11 ask no `assign_damage` on 2.0.16, D555) |
 | `yield-probe.dck` | 18 Forest, 22 Thallid | the same triggered ability on the stack every turn (auto-yield) | check-all step 10g, `human-yield-13` |
 
 `tools/check-deck.mjs` warns `AI:RemoveDeck:All` on Manamorphose and Volcano
