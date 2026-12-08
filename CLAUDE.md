@@ -28,7 +28,7 @@ changing, and the others when a change crosses into them.
 | [`bridge/CLAUDE.md`](bridge/CLAUDE.md) | The Java bridge: `Snap.java`'s three conventions, the socket's rules, its observers and LAN play, the end of a game, `/health`, the console seat's vocabulary, the build's eight self-tests, and reading Forge's source as prose. |
 | [`web/CLAUDE.md`](web/CLAUDE.md) | The TypeScript client: the test suites, the board's conventions (M4, M5 and M6 — M6's also bind the bridge's acts, its reset hook and `ActGuard`), the workshop and the story page. |
 | [`web/src/arena/CLAUDE.md`](web/src/arena/CLAUDE.md) | The 3D arena: M7, Tier 2 and its slices (camera views, per-card identity, bodies and duelists), Lanes LOOK, MOTION and BODIES, the status layer (D210–D212), the personal tier's loader (D194–D198), and villain identity (D220–D222, D230–D233). |
-| [`tools/CLAUDE.md`](tools/CLAUDE.md) | The gate step by step, adding a job, CI, the redaction checker's flags, the narrator, the card library with the `#cards` browser, and the personal tier's pipeline (`tools/personal/`, D190–D198). |
+| [`tools/CLAUDE.md`](tools/CLAUDE.md) | The gate step by step, adding a job, CI, the engine pin (D556), the redaction checker's flags, the narrator, the card library with the `#cards` browser, and the personal tier's pipeline (`tools/personal/`, D190–D198). |
 | [`tools/README.md`](tools/README.md) | Every script under `tools/` — what it is for, whether the gate runs it, whether it needs the engine — and *Commands, by task*: every command *Build and run* below does not keep. |
 
 Each rule is written once. `web/test/claude-md.test.ts` fails on a rule — a line
@@ -458,11 +458,11 @@ ladder off); `?stats=1`, `?grid=1` and `?glinfo=1` are the debug flags, and
 
 **The gate, in one paragraph.** `./tools/check-all.sh` is what you run before
 saying you are done: every check the repo has — the lint and its self-test, the
-public check, the build, the recordings and the drift checks, the ten-games rows, the nine socket
+public check, the engine pin's installer, the build, the recordings and the drift checks, the ten-games rows, the nine socket
 servers, redaction, the selftests, the deck check and the web build and tests —
-as **62 jobs**, `GATE_JOBS` at a time (default `min(4, nproc/4)`, four on this
+as **63 jobs**, `GATE_JOBS` at a time (default `min(4, nproc/4)`, four on this
 desktop), each after the jobs it depends on; `GATE_JOBS=1` is the serial gate,
-the same checks as 46 jobs one after another (D291 added the 49th and 33rd, 10h,
+the same checks as 47 jobs one after another (D291 added the 49th and 33rd, 10h,
 about 25 s of job time, D292 the 50th and 34th, 12f, about 7 s, D296 the
 51st and 35th, 12g, the cube lab's smoke run, about 30 s, D305 the 52nd and
 36th, 12h, about 30 s, D402 the 53rd and 37th, 10i, a table of two, about
@@ -472,7 +472,8 @@ minutes each unloaded and five under load; 12i–12m, four engine self-tests and
 the seat identity, were never added to this count, and D515's recount from
 `check-all.sh`'s job table makes its 12n, the move atlas's tests, about a
 second, the 61st and 45th, and D516 its 2c, the public check, well under a
-second, the 62nd and 46th; to the timings below). From a deleted `bridge/out` it
+second, the 62nd and 46th, and D556 its 2d, the engine pin's installer over a
+fake engine, a few seconds, the 63rd and 47th; to the timings below). From a deleted `bridge/out` it
 takes about **four minutes** at `GATE_JOBS=4` (239.0 s and 240.5 s on
 `102fb1f`; 259.2 s on the docs block's `502ad9d`, whose code is `102fb1f`'s),
 about **two and a half** at `GATE_JOBS=8` (151.2 s on `6b35054`) and
