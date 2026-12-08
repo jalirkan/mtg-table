@@ -109,7 +109,7 @@ from this PC's user site (CI's venv has 2.5.5), one CPU (Zen 5) where CI draws I
 - **bridge**: lint selftest, lint, get-forge selftest, `get-forge.sh && --check`, `check-forge.sh`,
   `bridge/build.sh`, `make-forge-home.sh`, then the engine step: 42 tests, 42 pass, 0 skipped, 11 s. The same
   step in a clone with no engine: 3 files, 3 failures, each naming `MTGTABLE_REQUIRE_ENGINE=1`.
-- **ml**: the suite with numpy and zstandard and no numpy skip (result in the lane's report); the golden test
+- **ml**: the whole suite with numpy and zstandard: 304 tests, OK (3 skipped, none for numpy or zstandard), 152 s; the golden test
   under `OPENBLAS_CORETYPE` native, Prescott, Haswell, Zen and SkylakeX: OK (before: Haswell and Zen FAILED).
 - In this worktree, engine installed: `MTGTABLE_REQUIRE_ENGINE=1 npm --prefix web test`: 1,953 tests, 1,949 pass,
   0 fail, 4 skipped (3 relief, the switch patch), vitest 161 of 161; `./tools/public-check.sh` and `--selftest`
