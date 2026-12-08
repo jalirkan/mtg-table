@@ -49,7 +49,7 @@
 #   --profile <name>       seat 0's Forge AI profile     Default
 #   --ai-profile <name>    seat 1's Forge AI profile     config.json match.aiProfile (else Default)
 #                          (--profile2 is the same flag) -- one of the .ai files in
-#                          forge-home/res/ai/: Default, Cautious, Reckless, Experimental.
+#                          forge-home/res/ai/: Default, Cautious, Reckless, Experimental, Hard, Hardest.
 #                          Not a difficulty (D107): a set of ~120 heuristics each.
 #   --seed <n>             the shuffle        random (printed, so you can replay it)
 #   --seat 0|1             whose view         0

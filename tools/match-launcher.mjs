@@ -48,7 +48,7 @@
 //                 "plain"|"outlets"|"search" as the engine says it started.
 //   POST /match   {"deck":   {"name": string, "main": [[n, cardName], ...], "sideboard"?: [[n, cardName], ...]},
 //                  "aiDeck": {...the same},
-//                  "aiProfile"?: "Default"|"Cautious"|"Reckless"|"Experimental"  (default "Default"),
+//                  "aiProfile"?: one of res/ai/'s .ai files, e.g. "Default"   (default "Default"),
 //                  "games"?: 1..9                                                 (default 3),
 //                  "aiPolicy"?: "plain"|"outlets"|"search"    (D333; absent = as play.sh was started),
 //                  "aiSearchMs"?: 500..5000                    (D333; only with "search"; default 3000, D552)}
@@ -105,7 +105,7 @@ import { inflateRawSync } from 'node:zlib';
 
 export const MATCH_VERSION = 1;
 export const MAX_MATCH_BODY = 64 * 1024;
-export const DEFAULT_PROFILES = ['Default', 'Cautious', 'Reckless', 'Experimental'];
+export const DEFAULT_PROFILES = ['Default', 'Cautious', 'Reckless', 'Experimental', 'Hard', 'Hardest'];   // 2.0.16's res/ai/ (D553)
 export const MIN_MAIN = 40;
 export const MAX_MAIN = 250;
 export const MAX_SIDEBOARD = 250;

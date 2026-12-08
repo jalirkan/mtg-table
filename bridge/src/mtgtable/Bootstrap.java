@@ -183,7 +183,8 @@ public final class Bootstrap {
     /**
      * The AI profiles this checkout can play against: the base names of the
      * {@code .ai} files in {@code <forgeHome>/res/ai/}, sorted.  In 2.0.14 that
-     * is {@code Cautious, Default, Experimental, Reckless}.
+     * is {@code Cautious, Default, Experimental, Reckless}; in 2.0.16 also {@code Hard}
+     * and {@code Hardest} (Forge's file names, shown verbatim; D553).
      *
      * <p>Plain {@code java.io}, no Forge class, so it is safe to call
      * <b>before</b> {@link #installGui}: an unknown {@code --ai-profile} fails in

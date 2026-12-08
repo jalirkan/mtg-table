@@ -1394,7 +1394,7 @@ public final class MtgTable {
                 default:
                     throw new IllegalArgumentException("unknown argument " + k + "\n"
                         + "usage: MtgTable [--transport null|auto|console|ws] [--deck <path>] "
-                        + "[--deck2|--ai-deck <path>] [--ai-profile Default|Cautious|Reckless|Experimental] "
+                        + "[--deck2|--ai-deck <path>] [--ai-profile <an .ai file in res/ai/, e.g. Default>] "
                         + "[--ai-policy plain|outlets|search] [--ai-search ms=3000,turns=1,...] "
                         + "[--seed <n>] [--seat 0|1] [--ai-name <name>] "
                         + "[--game-id <id>] [--port <n>] [--keep-open] [--lan] [--site-dir <path>] [--games <n>] "

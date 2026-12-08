@@ -53,7 +53,7 @@ export interface Kind {
   available(repo: string): string | null;
 }
 
-const PROFILES = ['Default', 'Cautious', 'Reckless', 'Experimental'];
+const PROFILES = ['Default', 'Cautious', 'Reckless', 'Experimental', 'Hard', 'Hardest'];   // Forge 2.0.16's res/ai/ (D553)
 
 const profile: ParamSpec = { type: 'enum', values: PROFILES, default: 'Default', doc: "Forge's .ai profile (res/ai/)" };
 const outlets: ParamSpec = { type: 'enum', values: ['off', 'on', 'shadow'], default: 'off', doc: "D310's sacrifice-outlet policy: off, on, or shadow (counts only)" };

@@ -1169,8 +1169,8 @@ s09e_match() {
   jvm ./bridge/run.sh mtgtable.MtgTable --transport null --seed 21 --game-id check-all-match-bad \
       --ai-profile NoSuchProfile > var/check-all-match-bad.log 2>&1 || rc=$?
   [ "$rc" != "0" ] || die "--ai-profile NoSuchProfile was accepted"
-  grep -q 'is not one of Cautious, Default, Experimental, Reckless' var/check-all-match-bad.log \
-    || { tail -5 var/check-all-match-bad.log >&2; die "--ai-profile NoSuchProfile failed without naming the four profiles"; }
+  grep -q 'is not one of Cautious, Default, Experimental, Hard, Hardest, Reckless' var/check-all-match-bad.log \
+    || { tail -5 var/check-all-match-bad.log >&2; die "--ai-profile NoSuchProfile failed without naming the engine's six profiles (2.0.16's res/ai/, D553)"; }
   ! grep -q 'FModel.initialize took' var/check-all-match-bad.log \
     || die "--ai-profile NoSuchProfile was only refused AFTER the engine booted"
   echo "OK: --ai-profile NoSuchProfile refused before FModel.initialize, naming the four profiles"
