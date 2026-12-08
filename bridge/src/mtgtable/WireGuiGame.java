@@ -2041,9 +2041,10 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
         // section 0.1).  `focus1` is protocol amendment M39 -- M6 stopped
         // dropping it, because "Space presses OK" is not a Forge behaviour:
         // Space presses the FOCUSED button, and this argument is which one.
+        final String cancel = manaUndoCancelLabel(label1, label2);
         engineInput(s -> {
             s.okLabel = label1 == null ? "" : label1;
-            s.cancelLabel = label2 == null ? "" : label2;
+            s.cancelLabel = cancel == null ? "" : cancel;
             s.okEnabled = enable1;
             s.cancelEnabled = enable2;
             s.okFocused = focus1;
@@ -2746,6 +2747,42 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
             return true;
         }
         return false;
+    }
+
+    /**
+     * <b>D553: the priority prompt's Cancel reads {@code Undo (n)} again.</b>
+     * 2.0.14's {@code InputPassPriority.showNormalPrompt} (javap of the 2.0.14
+     * jar) wrote {@code updateButtons(owner, "OK", "Undo (" + stack.getUndoStackSize()
+     * + ")", true, true, true)} when {@code canUndoLastAction()} held, and
+     * {@code "End Turn"} otherwise; 2.0.16's asks its {@code UndoManager}, which
+     * {@link Bootstrap} keeps off, so it always writes {@code "End Turn"}.  When
+     * the engine writes that priority prompt's pair ({@code lblOK},
+     * {@code lblEndTurn}) on an {@code InputPassPriority} and
+     * {@link #manaUndoAvailable} holds -- 2.0.14's own predicate -- the wire
+     * carries 2.0.14's label, and {@code act: buttonCancel} undoes
+     * ({@link #manaUndo}) as 2.0.14's {@code onCancel} did.  Otherwise the
+     * engine's label, verbatim.
+     */
+    private String manaUndoCancelLabel(final String label1, final String label2) {
+        if (label2 == null || label1 == null) {
+            return label2;
+        }
+        final forge.util.Localizer loc = forge.util.Localizer.getInstance();
+        if (!label2.equals(loc.getMessage("lblEndTurn")) || !label1.equals(loc.getMessage("lblOK"))) {
+            return label2;
+        }
+        final PlayerControllerHuman h = humanController();
+        if (h == null || !(h.getInputQueue().getInput() instanceof InputPassPriority) || !manaUndoAvailable(h)) {
+            return label2;
+        }
+        return loc.getMessage("lblUndo") + " (" + h.getGame().getStack().getUndoStackSize() + ")";
+    }
+
+    /** D553: {@code buttonCancel} on the priority prompt undoes, as 2.0.14's {@code InputPassPriority.onCancel}. */
+    private static boolean cancelUndoes(final IGameController c) {
+        return c instanceof PlayerControllerHuman h
+                && h.getInputQueue().getInput() instanceof InputPassPriority
+                && manaUndoAvailable(h);
     }
 
     /** Our seat's controller as the concrete type, for the two members not on the interface. */
@@ -4113,6 +4150,17 @@ public final class WireGuiGame extends AbstractGuiGame implements Transport.Inbo
             pressOk(c, c::selectButtonOk);     // D136 condition 6
             break;
         case "buttonCancel":
+            if (cancelUndoes(c)) {
+                // D553: the button read "Undo (n)" (manaUndoCancelLabel) -- 2.0.14's
+                // onCancel undid first; the same guarded path as act: undo.
+                if (notNow("undo", c, genAtArrival, undosNotNow)) {
+                    return;
+                }
+                manaUndo((PlayerControllerHuman) c);
+                undosApplied.incrementAndGet();
+                refreshState();
+                break;
+            }
             c.selectButtonCancel();
             break;
         case "passPriority":
