@@ -1,14 +1,14 @@
 {
  "schema": 1,
- "updated": "2026-12-09T05:37:04-05:00",
- "heartbeat": "2026-12-09T05:37:04-05:00",
+ "updated": "2026-12-09T05:41:40-05:00",
+ "heartbeat": "2026-12-09T05:41:40-05:00",
  "paused": false,
  "state": "idle",
  "alerts": [],
  "idleSince": "2026-11-18T00:39:11-05:00",
  "idleReason": "queue empty",
  "host": {
-  "load1": 0.04,
+  "load1": 0,
   "memUsedGb": 6.5,
   "memTotalGb": 30.5,
   "swapUsedMb": 921,
